@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="A200">
+<meta name="theme-color" content="#257de0">
+<title>A200 Training Dashboard</title>
+<meta name="claude:search" content="A training and planning dashboard for a 200-mile mountain ultramarathon. Shows weekly running mileage and vertical gain against a 17-week plan, fitness and fatigue curves, a strength program with a session log, daily check-ins, and race-day aid station and camp checklists. Tabbed layout with bar and line charts, tables and checklists.">
+<style>
+:root{
+  color-scheme:light;
+  --page:#f9f9f9; --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2;
+  --border:rgba(11,11,11,.10); --s1:#257de0; --s2:#f47230; --s3:#00b894; --plan:#c9c9c9;
+  --good:#0aac23; --goodtext:#006c10; --warn:#fbb315; --crit:#dc3c3d; --wash:rgba(37,125,224,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){ color-scheme:dark;
+    --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
+    --border:rgba(255,255,255,.10); --s1:#338ced; --s2:#e76624; --s3:#00a888; --plan:#4a4a4a;
+    --good:#0aac23; --goodtext:#53c556; --wash:rgba(51,140,237,.12);
+  }
+}
+:root[data-theme="dark"]{color-scheme:dark;
+    --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
+    --border:rgba(255,255,255,.10); --s1:#338ced; --s2:#e76624; --s3:#00a888; --plan:#4a4a4a;
+    --good:#0aac23; --goodtext:#53c556; --wash:rgba(51,140,237,.12);
+  }
+
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--page);color:var(--ink)}
+header{padding:18px 24px 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:12px 24px}
+header h1{font-size:20px;margin:0}
+header .meta{color:var(--ink2);font-size:13px}
+nav{display:flex;gap:4px;padding:12px 24px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+nav button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;font:inherit;color:var(--ink2);cursor:pointer}
+nav button.on{color:var(--ink);border-bottom-color:var(--s1);font-weight:600}
+main{padding:20px 24px 60px;max-width:1280px}
+section.tab{display:none} section.tab.on{display:block}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px}
+.card h3{margin:0 0 8px;font-size:14px;color:var(--ink2);font-weight:600}
+.big{font-size:32px;font-weight:650;line-height:1.1}
+.sub{color:var(--ink2);font-size:13px}
+.wide{grid-column:1/-1}
+.bar{height:8px;border-radius:4px;background:var(--grid);overflow:hidden;margin:8px 0 4px}
+.bar>span{display:block;height:100%;background:var(--s1);border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
+th{color:var(--ink2);font-weight:600;position:sticky;top:0;background:var(--surface)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.cur td{background:var(--wash)}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;border:1px solid var(--border);white-space:nowrap}
+.ph-Build{background:rgba(37,125,224,.12)} .ph-Peak{background:rgba(244,114,48,.15)} .ph-CAMP{background:rgba(106,76,226,.18)}
+.ph-Recovery{background:rgba(0,184,148,.15)} .ph-Taper{background:rgba(242,166,0,.18)} .ph-RACE{background:rgba(236,70,71,.18)}
+.ok{color:var(--goodtext)} .bad{color:var(--crit)}
+.banner{background:var(--surface);border:1px solid var(--warn);border-left:4px solid var(--warn);padding:12px 16px;border-radius:8px;margin-bottom:16px}
+.chart{position:relative} .chart svg{display:block;width:100%;height:auto;overflow:visible}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--ink2);margin:4px 0 8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.tip{position:absolute;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--border);box-shadow:0 4px 14px rgba(0,0,0,.15);padding:8px 10px;border-radius:6px;font-size:12px;white-space:nowrap;display:none;z-index:5}
+ul.tight{margin:6px 0;padding-left:18px} ul.tight li{margin:3px 0}
+.ex{display:grid;grid-template-columns:24px 1fr auto;gap:4px 10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--grid)}
+.ex:last-child{border-bottom:0}
+.ex b{font-weight:600}
+label.chk{display:flex;gap:8px;align-items:flex-start;padding:4px 0;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit;background:var(--page);border:1px solid var(--border);border-radius:6px;padding:5px 8px}
+button.act{font:inherit;background:var(--s1);color:#fff;border:0;border-radius:6px;padding:6px 14px;cursor:pointer}
+button.ghost{font:inherit;background:none;color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:6px 12px;cursor:pointer}
+form.log{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+form.log label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink2)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.day{border:1px solid var(--grid);border-radius:8px;padding:8px;min-height:84px;font-size:12px}
+.day.today{border-color:var(--s1);border-width:2px}
+.day .d{color:var(--ink2);font-weight:600;margin-bottom:4px}
+.day .a{margin:2px 0}
+details summary{cursor:pointer;color:var(--ink2);margin:6px 0}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px} @media (max-width:900px){.twocol{grid-template-columns:1fr}.days{grid-template-columns:repeat(2,1fr)}}
+.muted{color:var(--ink2)}
+.coachtxt p{margin:6px 0}.coachtxt ul{margin:4px 0 8px;padding-left:20px}.coachtxt h4{margin:12px 0 4px;font-size:14px}
+@media (max-width:600px){header,nav{padding-left:12px;padding-right:12px}main{padding:12px 12px 40px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:12px}.big{font-size:24px}.days{grid-template-columns:1fr 1fr}}
+</style>
+<script src="data.js"></script>
+</head>
+<body>
+<header>
+  <h1>Appalachian 200 · Training Dashboard</h1>
+  <span class="meta" id="hdrmeta"></span><span class="meta" id="syncmsg"></span>
+  <span style="margin-left:auto;display:flex;gap:8px"><button class="ghost" id="btn-refresh">Refresh</button><button class="ghost" id="btn-set">Settings</button></span>
+</header>
+<div id="setpanel" class="card" style="display:none;margin:12px 24px 0;max-width:640px">
+  <h3>Connect to intervals.icu</h3>
+  <p class="sub">Keys are saved only in this browser on this device. Your logs and checklists sync through your intervals.icu account, so they match on every device you connect. Find both in intervals.icu → Settings → Developer Settings.</p>
+  <div class="log" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end">
+    <label class="sub" style="display:flex;flex-direction:column;gap:3px">Athlete ID<input id="set-athlete" autocomplete="off" placeholder="i123456"></label>
+    <label class="sub" style="display:flex;flex-direction:column;gap:3px">API key<input id="set-apikey" type="password" autocomplete="off"></label>
+    <label class="sub" style="display:flex;flex-direction:column;gap:3px">Anthropic API key (optional, for “Ask the coach”)<input id="set-aikey" type="password" autocomplete="off"></label>
+    <button class="act" id="btn-save">Save and load</button>
+  </div>
+  <p class="sub" id="set-msg"></p>
+</div>
+<nav id="nav">
+  <button data-t="overview" class="on">Overview</button>
+  <button data-t="mileage">Weekly mileage</button>
+  <button data-t="plan">Plan</button>
+  <button data-t="strength">Strength</button>
+  <button data-t="tracking">Tracking</button>
+  <button data-t="race">Race &amp; camps</button>
+</nav>
+<main>
+<div id="nodata" class="banner" style="display:none"></div>
+
+<!-- OVERVIEW -->
+<section class="tab on" id="t-overview">
+  <div class="grid" id="ov-tiles"></div>
+  <div class="card wide" style="margin-top:16px">
+    <h3 id="ov-weektitle">This week</h3>
+    <div id="ov-keys" style="margin-bottom:10px"></div>
+    <div class="days" id="ov-days"></div>
+  </div>
+  <div class="card" style="margin-top:16px" id="coach-card">
+    <h3>Coach</h3>
+    <div id="coach-latest" class="coachtxt"><p class="sub">Weekly coach notes appear here every Sunday evening: how to spread the week's miles, key sessions, treadmill time and this week's strength workouts.</p></div>
+    <details id="coach-older" style="display:none"><summary>Earlier coach notes</summary><div id="coach-list"></div></details>
+    <div id="ask-wrap" style="margin-top:12px;border-top:1px solid var(--grid);padding-top:12px">
+      <label class="sub" for="ask-q">Ask the coach</label>
+      <div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap"><textarea id="ask-q" rows="2" style="flex:1;min-width:200px" placeholder="e.g. My calf is tight after the B2B. How should I lay out this week?"></textarea><button class="act" id="ask-btn">Ask</button></div>
+      <div id="ask-out" class="coachtxt" style="margin-top:10px"></div>
+    </div>
+  </div>
+  <div class="twocol" style="margin-top:16px">
+    <div class="card"><h3>Fitness &amp; fatigue (intervals.icu)</h3><div class="legend"><span><i style="background:var(--s1)"></i>Fitness (CTL)</span><span><i style="background:var(--s2)"></i>Fatigue (ATL)</span></div><div class="chart" id="ch-fit"></div></div>
+    <div class="card"><h3>Coach notes for this week</h3><div id="ov-notes"></div></div>
+  </div>
+</section>
+
+<!-- MILEAGE -->
+<section class="tab" id="t-mileage">
+  <div class="card">
+    <h3>Running miles per week: plan vs actual</h3>
+    <div class="legend"><span><i style="background:var(--plan)"></i>Plan reference (an output, not a floor)</span><span><i style="background:var(--s1)"></i>Run miles</span><span><i style="background:var(--s3)"></i>Hike / walk miles</span></div>
+    <div class="chart" id="ch-miles"></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Vertical gain per week (ft): plan vs actual</h3>
+    <div class="legend"><span><i style="background:var(--plan)"></i>Plan reference</span><span><i style="background:var(--s1)"></i>Outdoor, as recorded</span><span><i style="background:var(--s3)"></i>Treadmill, estimated at 15%</span></div>
+    <div class="chart" id="ch-vert"></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Week table</h3>
+    <div style="overflow:auto"><table id="tbl-weeks"></table></div>
+  </div>
+</section>
+
+<!-- PLAN -->
+<section class="tab" id="t-plan">
+  <div class="card"><h3>Week-by-week plan (Nov 16, 2026 → Mar 10, 2027)</h3><div style="overflow:auto"><table id="tbl-plan"></table></div></div>
+  <div class="twocol" style="margin-top:16px"><div class="card"><h3>What's changed since this plan was written</h3><ul class="tight" id="plan-updates"></ul></div><div class="card"><h3>Key dates</h3><div id="plan-dates"></div></div></div>
+  <div class="twocol" style="margin-top:16px" id="plan-protocols"></div>
+</section>
+
+<!-- STRENGTH -->
+<section class="tab" id="t-strength">
+  <div class="grid">
+    <div class="card"><h3>This week's strength prescription</h3><div id="st-now"></div></div>
+    <div class="card"><h3>Strength sessions this week</h3><div id="st-count"></div></div>
+  </div>
+  <div class="twocol" style="margin-top:16px">
+    <div class="card"><h3>Session A · Your current routine (since Dec 15)</h3><div id="st-A"></div></div>
+    <div class="card"><h3>Session B · Suggested additions (rotate in on day 2)</h3><div id="st-B"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Daily 10-minute prehab (any day, no equipment)</h3><div id="st-P"></div></div>
+  <div class="card" style="margin-top:16px"><h3>Phase rules</h3><div id="st-phase"></div></div>
+  <div class="card" style="margin-top:16px">
+    <h3>Log a strength session</h3>
+    <form class="log" id="f-str">
+      <label>Date<input type="date" name="date" id="str-date" required></label>
+      <label>Session<select name="session" id="str-session"><option>A</option><option>B</option><option>Prehab</option><option>Climbing</option></select></label>
+      <label>Main load / notes<input name="notes" id="str-notes" placeholder="e.g. split squat 2x35 lb"></label>
+      <label>RPE (1–10)<input type="number" min="1" max="10" name="rpe" id="str-rpe"></label>
+      <button class="act" type="submit">Add</button>
+    </form>
+    <div style="overflow:auto;margin-top:12px"><table id="tbl-str"></table></div>
+  </div>
+</section>
+
+<!-- TRACKING -->
+<section class="tab" id="t-tracking">
+  <div class="card">
+    <h3>Daily check-in (saved in this browser)</h3>
+    <form class="log" id="f-chk">
+      <label>Date<input type="date" name="date" id="chk-date" required></label>
+      <label>Sleep (hrs)<input type="number" step="0.25" min="0" max="14" name="sleep" id="chk-sleep"></label>
+      <label>Legs (1 dead – 5 fresh)<input type="number" min="1" max="5" name="legs" id="chk-legs"></label>
+      <label>Feet / niggles<input name="niggle" id="chk-niggle" placeholder="none / hot spot L toe 2/10 …"></label>
+      <label>Carbs g/hr (long runs; aim 60–90)<input type="number" min="0" max="150" name="fuel" id="chk-fuel"></label>
+      <label>Stomach (1–5)<input type="number" min="1" max="5" name="gut" id="chk-gut"></label>
+      <label>Notes<input name="notes" id="chk-notes"></label>
+      <button class="act" type="submit">Save</button>
+    </form>
+    <p class="sub">Plan rule: any pain that changes your gait means stop the session. Two days in a row with legs ≤2, or a niggle rated 3/10 or more, shows up as a flag on the Overview.</p>
+  </div>
+  <div class="twocol" style="margin-top:16px">
+    <div class="card"><h3>Resting HR and HRV (intervals.icu wellness)</h3><div class="legend" id="lg-hr"></div><div class="chart" id="ch-rhr"></div><div class="chart" id="ch-hrv" style="margin-top:12px"></div></div>
+    <div class="card"><h3>Sleep (hrs/night)</h3><div class="chart" id="ch-sleep"></div><p class="sub">From intervals.icu wellness where available, otherwise your check-ins.</p></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Check-in history</h3>
+    <div style="overflow:auto;max-height:420px"><table id="tbl-chk"></table></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Backup your logs</h3>
+    <p class="sub">Once you connect intervals.icu in Settings, check-ins, strength logs and checklists sync through your intervals.icu account (a note on Nov 15). Without it they stay in this browser; export a copy to move them.</p>
+    <button class="ghost" id="btn-exp">Export logs (.json)</button> <button class="ghost" id="btn-copy">Copy logs</button> <span class="sub" id="copy-msg"></span>
+    <label class="ghost" style="display:inline-block;border:1px solid var(--border);border-radius:6px;padding:6px 12px;cursor:pointer">Import logs<input type="file" id="btn-imp" accept=".json" style="display:none"></label>
+  </div>
+</section>
+
+<!-- RACE -->
+<section class="tab" id="t-race">
+  <div class="grid" id="race-tiles"></div>
+  <div class="twocol" style="margin-top:16px">
+    <div class="card"><h3>Race-day plan · 2.6 mph gross, ~43–45 mi per sleep cycle</h3><table id="tbl-sched"></table><p class="sub">≈ 98 hrs with ~10.5 hrs sleep → ~12 hrs cushion on the 110-hr cutoff. Assumes ~2.5 mph moving in the back half; expect the biggest slowdown in the final 20 miles.</p></div>
+    <div class="card"><h3>Course numbers to plan around</h3><ul class="tight">
+      <li><b>Gain:</b> 36,400 ft (your DEM dataset) vs 40,000 ft (official). Plan for 40,000.</li>
+      <li><b>Aid:</b> 24 stops in your map (includes water) vs 10–14 official. Plan for the fewer, bigger gaps.</li>
+      <li><b>Remote section:</b> Camp Hannon (~mi 64) → Bad Creek (~mi 96–100): no cell service, 10–14 hr rescue window.</li>
+      <li><b>Canebrake gap:</b> 26.3 mi once both Sassafras passes are counted.</li>
+      <li><b>Hickory Knoll:</b> 3,158 ft down over 8.3 mi at mile 188. Rabun Bald (4,649 ft) is the high point and comes late.</li>
+      <li><b>Shuttles:</b> ~mile 64 and ~mile 170. Mandatory gear includes a water filter.</li>
+    </ul></div>
+  </div>
+  <div class="twocol" style="margin-top:16px">
+    <div class="card"><h3>Course: aid, crew and water by mile (from your CalTopo map)</h3><div style="overflow:auto;max-height:640px"><table id="tbl-course"></table></div></div>
+    <div>
+      <div class="card"><h3>Camp 1 · Pilot Mtn · Fri Jan 22, 5:00 pm</h3><div id="cl-camp1"></div></div>
+      <div class="card" style="margin-top:16px"><h3>Camp 2 · Stone Mountain Massacre 50K · Sat Feb 6, 8:00 am</h3><div id="cl-camp2"></div></div>
+      <div class="card" style="margin-top:16px"><h3>Open items</h3><div id="cl-open"></div></div>
+      <div class="card" style="margin-top:16px"><h3>Camp debrief: fixes to carry forward</h3><textarea id="camp-notes" rows="6" style="width:100%" placeholder="Feet, stomach, night lows, kit, what to change…"></textarea></div>
+      <div class="card" style="margin-top:16px"><h3>Race kit shakedown (wear all of it by Week 14)</h3><div id="cl-kit"></div></div>
+    </div>
+  </div>
+</section>
+</main>
+<div class="tip" id="tip"></div>
+
+<script>
+/* ================= PLAN (from Appalachian_200_Training_Plan.xlsx) ================= */
+const PLAN_START = new Date(2026,10,16); // Mon Nov 16 2026
+const RACE_DAY = new Date(2027,2,10);    // Wed Mar 10 2027
+const PLAN = [
+ [1,'Nov 16–22','Build',55,6000,'Hill day #1: 6 mi of repeats (~2,400 ft). Long run 18 mi trail.','Climb 1–2x, TKD 2x as normal','Transition week — bump from base is modest on purpose. Learn the hill: alternate running and power-hiking ascents.'],
+ [2,'Nov 23–29','Build',60,7000,'Hill day 7 mi. Long run 20 mi. First back-to-back: 20 Sat / 12 Sun.','Climb 1–2x, TKD 2x','Thanksgiving week — move sessions freely; the B2B can be Thu/Fri. Consistency beats layout.'],
+ [3,'Nov 30–Dec 6','Build',65,7500,'Hill day 8 mi (~3,200 ft). Long run 22 mi with sustained climbs. B2B 20/14.','Climb 1–2x, TKD 2x','Add 20–30 min hiking with loaded pack on one easy day — power-hike economy matters as much as running fitness.'],
+ [4,'Dec 7–13','Recovery',45,4000,'One moderate long run 14–16 mi. No hill day.','Climb 2x if desired, TKD 2x','Absorb the first block. If anything is niggling, this is the week it gets fixed, not pushed through.'],
+ [5,'Dec 14–20','Build',70,8000,'Hill day 10 mi (~4,000 ft). B2B 22 Sat / 15 Sun, back half of Sat run after dark.','Climb 1x, TKD 2x','First 10-mi hill session — split it (e.g., 2 x 5 mi with a break) if form degrades. Start practicing race nutrition on all runs >2.5 hr.'],
+ [6,'Dec 21–27','Build',65,7000,'Long run 20 mi. Hill day 8 mi. Flexible layout.','Climb/TKD as schedule allows',"Christmas week — planned moderate. Holding 65 through the holidays is a win; don't chase more."],
+ [7,'Dec 28–Jan 3','Peak',75,9000,'B2B 24 Sat / 16 Sun. Hill day 10 mi. One night run 2–3 hr.','Climb 1x, TKD 2x',"Peak phase begins. Dial in the exact gear/lights/layers you'll use at Camp 1."],
+ [8,'Jan 4–10','Peak',80,9500,'Hill day 12 mi (~4,800 ft) — full target session. B2B 22/16. Midweek medium-long 14.','Climb 1x easy, TKD 2x','Biggest conventional week. Descend the hill with intent — quads are the target organ, not lungs.'],
+ [9,'Jan 11–17','Build',70,8000,'Long run 20 mi easy effort. Hill day 8 mi. Freshen late in week.','Climb 1x, TKD 1–2x','Slight step back ahead of Camp 1. Prep camp logistics: crew/aid plan, drop-bag rehearsal, food list.'],
+ [10,'Jan 18–24','CAMP',88,11000,'CAMP 1 — Pilot Mtn: Marathon #1 Fri 5:00 pm; 1–2 hr full aid-station stop; Marathon #2 overnight. Rest of week easy.','No climbing/TKD this week',"Treat the break as race practice: hot meal, full foot care, complete kit change, then leave even if you don't want to. Target 3,500–5,000 ft per marathon."],
+ [11,'Jan 25–31','Recovery',45,4000,'Easy running only. One 12-mi moderate run late in week if recovered.','Climb 1x easy, TKD 2x light','Sleep is the workout. Assess camp: feet, stomach, night lows — write the fixes down for Camp 2.'],
+ [12,'Feb 1–7','CAMP',85,11000,'CAMP 2 — Stone Mountain Massacre 50K, Sat Feb 6 (was: Pilot Mtn Fri Feb 5). Loops 1–2 steady, short stops, add camp volume after the finish. Apply Camp 1 fixes.','No climbing/TKD this week','Last monster effort, ~4.5 weeks out. If Camp 1 recovery was poor, convert this to a single 50K night run instead — one great camp beats two mediocre ones.'],
+ [13,'Feb 8–14','Recovery',45,4000,'Easy running. One 12–14 mi relaxed trail run.','Climb 1x, TKD 2x','Full absorption week. From here forward, nothing you do adds fitness for March 10 — you can only bank recovery or lose freshness.'],
+ [14,'Feb 15–21','Peak',58,6000,'Last quality: hill day 8 mi + long run 16–18 mi with race-pace effort and full race kit/vest.','Climb 1x, TKD 2x',"Sharpening, not building. Final gear shakedown — everything you'll start the race in gets worn here."],
+ [15,'Feb 22–28','Taper',42,4000,'Long run 12–14 mi. Short hill session 4–5 mi to stay in touch with climbing.','Climb 1x easy, TKD light','Volume drops, intensity touches remain. Expect phantom niggles and grumpiness — normal taper noise.'],
+ [16,'Mar 1–7','Taper',30,2500,'Longest run 8–10 mi early in week. Everything easy with a few strides.','TKD light technique only','Protect sleep all week; the night before the night before matters most. Finalize crew/pacer logistics.'],
+ [17,'Mar 8–10','RACE',10,0,'Mon/Tue: 2–4 mi shakeouts. Wed Mar 10: RACE — Appalachian 200.','None','Trust the two camps. Race plan: run the first 50 like a training day, eat on a timer, treat Sassafras 2nd pass (53.7) as checkpoint #1 of the real race.'],
+].map(r=>({wk:r[0],dates:r[1],phase:r[2],miles:r[3],vert:r[4],key:r[5],xt:r[6],notes:r[7]}));
+
+const UPDATES = [
+ 'Taekwondo dropped to free up time; climbing continues 2×/week.',
+ 'Hill day → treadmill at 15% (True 450, garage): 2–3 hrs/week at 3.0–3.3 mph, ~2,400 ft/hr. Ramp 2 hr (wk of Dec 14) → 2.5 → 3.0 by early January. Progress with an 8–10 lb vest, not speed.',
+ 'Steep work (25%+, 5–10 min, ~20 min/week) on stadium stairs or stairwells.',
+ 'Descent from Umstead weekly (run the downs), Pilot Mountain and western NC trips. Frequency beats volume.',
+ 'Weekly mileage is an output, not a target. A week with the long run, B2B, camp and vert done is complete even at 65.',
+ 'No doubles below ~85 mpw. One threshold session most weeks, often 20 min at the end of a medium-long run. No VO2 work.',
+ 'Camp 2 is now the Stone Mountain Massacre 50K (Sat Feb 6, Roaring Gap): loops 1–2 at steady effort, short stops, then add camp volume after the finish.',
+ 'Vert: use DEM-corrected elevation (Strava-corrected) for comparisons; the watch barometer over-reads.',
+];
+const KEY_DATES = [
+ [new Date(2027,0,3),'RD question inbox opens','Ask: drop bags, crew-accessible aid, food, sleep provision, mandatory gear, the Stone Mountain token rule'],
+ [new Date(2027,0,16),'Pace your brother: 22:00 5K','7:05/mi — a tempo effort, not a race'],
+ [new Date(2027,0,22),'Camp 1 · Pilot Mountain','B2B marathons, Fri 5:00 PM start, scripted 1–2 hr aid-station stop'],
+ [new Date(2027,1,6),'Camp 2 · Stone Mountain Massacre 50K','Roaring Gap · 4 × 8 mi, ~7,000 ft, 8:00 AM, 10-hr cutoff, 6 tokens'],
+ [new Date(2027,1,17),'Foothills Trail Conference work day','Course recon on both courses: look, don\'t labor'],
+ [new Date(2027,1,22),'Taper begins',''],
+ [new Date(2027,2,10),'Appalachian 200 · 7:00 AM','Franklin NC · 110-hr cutoff (Sun ~9:00 PM)'],
+];
+const PROTOCOLS = {
+ 'Weekly template (Build/Peak weeks)':['Mon — Rest or 4–5 easy + evening taekwondo','Tue — Hill repeat day OR quality run','Wed — Medium-long 10–14 mi easy + taekwondo','Thu — Easy 6–8 mi + climbing gym (treat climbing as strength session)','Fri — Easy 4–6 mi or rest before big weekends',"Sat — Long run (the week's anchor)",'Sun — Second long run on B2B weeks, otherwise easy 8–10'],
+ 'Treadmill incline protocol (replaces the hill day)':['Target 2–3 hrs/week at 15%, 3.0–3.3 mph (~2,400 ft/hr). HR ~130 even on long legs — aerobic volume, not a hard session.','Shapes: (a) long steady block 75–90 min; (b) transition session alternating 10 min hike at 15% / 10 min run at 3–5%.','Progress with an 8–10 lb weighted vest, not speed.','Hands-off (no side rails) — good, it matches race hiking.'],
+ 'Original hill repeat protocol (¼-mile grass hill)':['Full session = 10–12 mi of repeats ≈ 40–48 ascents ≈ 4,000–4,800 ft. Build over 8 weeks (6 → 8 → 10 → 12 mi).','Alternate modes by ascent: run 2, power-hike 1. The race will be ~50% hiking; train it deliberately.','Run every descent with purpose — controlled but committed. Descents are the point of this session.','Vary lines on the face to mix grades and footing. Last 2–3 ascents at genuinely easy effort to practice climbing on empty legs.','Fuel it like a race: 200–300 cal/hr.'],
+ 'Pilot Mountain camp protocol':['Marathon #1 starts 5:00 pm → 1–2 hr stop → Marathon #2 through the night, finishing at dawn.','Run the stop as a scripted aid-station rehearsal: hot food, feet re-taped, full clothing change, restock vest — then LEAVE on schedule.','Loops with max vert (3,500–5,000 ft per marathon); staged car as your aid station.','Test the full race system: lights + backup, cold-hours layers, both shoe models, drop bags, caffeine timing (none before 10 pm).','Safety: share route/schedule, carry phone + headlamp spares.','Following 2 days: near-zero running.'],
+ 'Adaptation rules':['Miss < 1 week: rejoin the plan where it is; do not make up volume.','Miss > 1 week or poor Camp 1 recovery: cut Camp 2 to a single 50K night run.','Any pain that changes your gait = stop the session.','Weekly totals are targets, not floors. Non-negotiables: the long run, the hill day (when scheduled), and sleep.'],
+};
+
+/* ================= STRENGTH PROGRAM ================= */
+const STR_A = [ // your current routine (started Dec 15)
+ ['Bent-knee single-leg calf raise (DB)','3 × 12 / leg, 3-sec lower','Soleus/Achilles capacity for long climbs at hiking speed. Add DB load when 12 is easy.'],
+ ['Step-down from 12–18" box','3 × 8 / leg, slow eccentric','The descent exercise and the gap climbing doesn\'t fill. Knee over 2nd toe; tap heel, don\'t sit. Progress box height, then hold a DB.'],
+ ['Single-leg deadlift','3 × 8 / leg','Hamstrings + hip stability for rocky footing.'],
+ ['Side plank','3 × 30–45 s / side','Lateral hip/trunk stability under a loaded vest.'],
+];
+const STR_B = [ // suggested additions, rotate in on the second weekly session
+ ['Rear-foot-elevated split squat','3 × 6–8 / leg, heavy','Concentric quad/glute strength to pair with the step-down eccentrics.'],
+ ['Weighted step-up (vest 8–10 lb or pack)','3 × 10 / leg, slow lower','Loaded power-hike pattern; uses the same vest as your treadmill progression.'],
+ ['Tibialis raise (heels on wall)','2 × 20','Shin balance for long steep descents like Hickory Knoll.'],
+ ['Copenhagen side plank (short lever)','2 × 20 s / side','Adductors; swap in for one side-plank set.'],
+ ['Foot: short-foot holds + toe yoga','2 × 10','Arch endurance. Your Hellbender limiter was feet; this is cheap insurance, not a fix on its own.'],
+];
+const STR_P = [
+ ['Ankle rocks (knee-to-wall)','10 / side'],['Hip airplanes','5 / side'],['Single-leg calf raises, bodyweight','15 / side'],
+ ['Glute bridge march','20 total'],['Toe spreads + short-foot holds','10'],['Lateral band walk','10 steps each way'],
+];
+// Phase → prescription
+const PHASE_RX = {
+ Build:{sessions:'2 × 20–25 min: Session A, plus A or B on the second day',vol:'Full sets. Add load when you hit the top of the rep range with 2 reps in reserve. Lift on a treadmill-incline or climbing day, not the day before the weekend B2B.',n:2},
+ Peak:{sessions:'2 sessions, volume cut by a third (2 sets instead of 3)',vol:'Keep the load heavy, drop a set. No new exercises in Peak.',n:2},
+ Recovery:{sessions:'1 session: B only, at ~60% (2 sets, lighter)',vol:'Movement and tissue maintenance only. If a niggle exists, choose the exercises that don\'t touch it.',n:1},
+ CAMP:{sessions:'At most 1 short session early in the week; nothing in the 3 days after the camp.',vol:'The camp is the eccentric-loading session this week.',n:1},
+ Taper:{sessions:'Week 15: 1 session (A at 2 × 5, same load). Week 16: prehab + light activation only.',vol:'Hold strength, shed fatigue. Nothing new, nothing to failure.',n:1},
+ RACE:{sessions:'None. 5 minutes of prehab activation on shakeout days.',vol:'',n:0},
+};
+
+/* ================= COURSE (mile marks computed from Appalachian_200.json track) ================= */
+const COURSE = [
+ [5.1,'Caesars Head view','view'],[7.3,'Raven Cliff','aid'],[9.2,'Raven Cliff Falls view','view'],[12.0,'Matthews Creek','water'],[15.8,'Bursted Rock','view'],
+ [22.8,'Sassafras AS (1st pass, shuttle only) — highest point in SC','aid'],[29.4,'Water to filter','water'],[31.7,'Governors Rock view','view'],[32.5,'Table Rock view','view'],
+ [37.2,'Camp Wesleyan','aid'],[44.2,'Water to filter','water'],[50.7,'Roundtop view','view'],[53.7,'Sassafras AS (2nd pass) — checkpoint #1 of the real race','aid'],
+ [57.1,'Beech Bottom Falls','view'],[63.2,'Canebrake Road (lite aid)','aid'],[64.8,'Laurel Fork','water'],[66.3,'Canebrake Road (lite aid, 2nd pass)','aid'],
+ [72.2,'Rock Creek','water'],[73.4,'Toxaway River suspension bridge','view'],[77.0,'Cobb Creek','water'],[79.0,'Bear Creek','water'],[80.0,'Gorges AS','aid'],
+ [83.9,'Bearcamp Creek','water'],[87.8,'Coley Creek','water'],[89.7,'Thompson Creek','water'],[94.2,'Lower Whitewater Falls view','view'],[96.2,'Bad Creek','aid'],
+ [99.4,'Upper Whitewater Falls (crew access)','crew'],[104.8,'Sloan Bridge (crew access)','crew'],[107.9,'Fish Hatchery (crew access)','crew'],[112.3,'King Creek Falls','view'],
+ [117.5,'Cherry Hill','aid'],[126.5,'Pigpen & Licklog Falls','view'],[139.0,'Willis Knob AS','aid'],[147.1,'Bob Gap','aid'],[152.7,'Warwoman Dell AS','aid'],
+ [156.8,'Pinnacle Knob view','view'],[163.8,'Wilson Gap (high-clearance 4x4 only)','aid'],[165.0,"Victor's View",'view'],[167.7,'Rabun Bald tower','view'],
+ [172.8,'Hale Ridge shuttle','crew'],[179.7,'Jones Gap AS','aid'],[188.0,'Hickory Knoll AS (after the 3,158 ft drop)','aid'],[195.4,'Veterans Park (water only)','water'],[200.2,'Finish','finish'],
+];
+const KIT = ['Topo Vista size 14 (primary) + backup pair','Main headlamp + backup light + spare batteries','Cold-hours layers (warm layer, wind shell, rain shell, gloves, hat)','Race vest, fully packed at race weight','Poles (if allowed) — practiced on the hill','Foot care kit on the pack: Salty Britches, toe socks, precut tape, microfiber towel','Sealed dry socks in every drop bag','Homemade gel at 60–90 g carb/hr, tested on 3+ long runs','Savory/salty food for after the 12–18 hr mark','Caffeine plan (none before 10 pm, then strategic)','Drop-bag system organized and labeled','Water filter (mandatory gear)','Phone, battery pack, course map offline'];
+const RACE_SCHED=[['Wed 7:00 AM → Thu 1:00 AM',43,'2.5 hr'],['Thu 3:30 AM → Thu 10:30 PM',86,'3 hr'],['Fri 1:30 AM → Fri 9:30 PM',130,'3 hr'],['Sat 12:30 AM → Sat 8:30 PM',174,'2 hr'],['Sat 10:30 PM → Sun 9:00 AM',200,'—']];
+const CAMP2_ITEMS=['Apply Camp 1 fixes (see debrief)','Loops 1–2 at normal steady effort to bank time','Short stops only during the race','Token pocket: one sealed zip pocket, count all 6 at every aid','Finish inside the 10-hr cutoff','Add camp volume after the finish','Gel → savory handoff hour noted','Two easy days after'];
+const OPEN_ITEMS=['Crew decision (leaning: uncrewed first 100, crew for the back half)','Jan 3: send RD questions (drop bags, crew-accessible aid, food, sleep, mandatory gear)','Ask RD: is a lost Stone Mountain token a DNF?','Buy backup shoes (2nd pair Topo Vista 14 or Ultraventure 5)','Buy Coros Vertix 2S and dial in nav/battery/screens before Camp 1','Order low-DE (10–12) maltodextrin + fructose for homemade gel','Find your gel → savory handoff hour (camp objective)','Practice foot care cold, in the dark, with bad hands (camps)'];
+const CAMP_ITEMS = ['Route loops planned for 3,500–5,000 ft per marathon','Someone knows route + schedule','Car staged as aid station; drop bags packed','Hot real food ready for the stop','Foot care kit (deck-of-cards size) + full clothing change in the car','Coros nav, battery mode and data screens set up','Topo Vistas tested tired and in the dark','Lights: main + backup tested','Marathon #1 done (start 5:00 pm)','Stop: eat, re-tape, change, restock','Left the stop on schedule','Marathon #2 done (finish ~dawn)','Two days near-zero running after','Debrief written below'];
+
+/* ================= STORAGE ================= */
+const LS = {get:(k,d)=>{try{return JSON.parse(localStorage.getItem('a200.'+k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem('a200.'+k,JSON.stringify(v));localStorage.setItem('a200._saved',String(Date.now()))}catch(e){}if(typeof scheduleSync==='function')scheduleSync()}};
+
+/* ================= DATA PREP ================= */
+let D = window.A200_DATA || null;
+const M2MI = 1/1609.344, M2FT = 3.28084;
+const TREAD=a=>a.trainer===true||a.type==='VirtualRun'||/treadmill|incline|tm\b/i.test(a.name||'');
+const TM_GRADE=0.15; // treadmill vert estimate when the watch records none
+const INCLINE_TARGET={5:2,6:2.5,7:3,8:3,9:3,10:2,11:2,12:2,13:2.5,14:2.5,15:1.5,16:1};
+const RUN = /^(Run|TrailRun|VirtualRun)$/, HIKE = /^(Hike|Walk)$/, STRENGTH=/^(WeightTraining|Workout|Crossfit)$/, CLIMB=/^(RockClimbing|Climbing)$/;
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseD=s=>{const [y,m,d]=s.slice(0,10).split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const today=new Date(); today.setHours(0,0,0,0);
+const fmt=(n,d=0)=>n==null||isNaN(n)?'–':Number(n).toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:d});
+const mondayOf=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const weekNo=d=>Math.floor((mondayOf(d)-PLAN_START)/(7*864e5))+1; // plan week (can be <=0 before plan)
+const curWk=weekNo(today);
+const curPlan=PLAN.find(p=>p.wk===curWk);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let acts=[],stravaOnly=0,well=[],weeks={};
+function prepData(){
+acts=(D?.activities||[]).filter(a=>a&&a.start_date_local).map(a=>({...a,date:parseD(a.start_date_local),mi:(a.distance||0)*M2MI,ft:(a.total_elevation_gain||0)*M2FT,hrs:(a.moving_time||0)/3600}));
+stravaOnly=acts.filter(a=>a._note&&!a.distance).length;
+well=(D?.wellness||[]).filter(w=>w&&w.id).map(w=>({...w,date:parseD(w.id)})).sort((a,b)=>a.date-b.date);
+
+// Weekly aggregates keyed by monday ISO
+weeks={};
+for(const a of acts){const k=iso(mondayOf(a.date));const w=weeks[k]||(weeks[k]={run:0,hike:0,ft:0,hrs:0,load:0,str:0,climb:0,n:0,long:0,tm:0,tmft:0,sat:0,sun:0});
+  if(TREAD(a)&&!a.total_elevation_gain&&(RUN.test(a.type)||HIKE.test(a.type)))w.tmft+=a.mi*5280*TM_GRADE/Math.sqrt(1+TM_GRADE*TM_GRADE);
+  if(TREAD(a)&&(RUN.test(a.type)||HIKE.test(a.type)))w.tm+=a.hrs;
+  if(RUN.test(a.type)||HIKE.test(a.type)){const dw=a.date.getDay();if(dw===6)w.sat+=a.mi;if(dw===0)w.sun+=a.mi;}
+  if(RUN.test(a.type)){w.run+=a.mi;w.long=Math.max(w.long,a.mi)} else if(HIKE.test(a.type)) w.hike+=a.mi;
+  if(RUN.test(a.type)||HIKE.test(a.type)) w.ft+=a.ft;
+  if(STRENGTH.test(a.type)) w.str++; if(CLIMB.test(a.type)) w.climb++;
+  w.hrs+=a.hrs; w.load+=a.icu_training_load||0; w.n++;}
+}
+prepData();
+const strLog=()=>LS.get('strlog',[]);
+const strThisWeek=()=>{const m=mondayOf(today),e=addDays(m,7);
+  const logged=strLog().filter(s=>(s.session==='A'||s.session==='B')&&parseD(s.date)>=m&&parseD(s.date)<e).length;
+  const fromIcu=acts.filter(a=>STRENGTH.test(a.type)&&a.date>=m&&a.date<e).length;
+  return Math.max(logged,fromIcu)};
+
+/* ================= HEADER / BANNER ================= */
+function renderHeader(){
+document.getElementById('hdrmeta').textContent = D
+  ? `${D.live?'Live from intervals.icu':'intervals.icu snapshot'}, updated ${new Date(D.fetched).toLocaleString()} · ${acts.length} activities`
+  : 'No intervals.icu data loaded yet';
+const nb=document.getElementById('nodata');nb.style.display='none';
+if(!D){const b=nb;b.style.display='block';
+  b.innerHTML='<b>No training data yet.</b> Open <b>Settings</b> (top right) and enter your intervals.icu athlete ID and API key, or on your PC double-click <code>Refresh Dashboard.bat</code>. The plan, strength and race tabs work without it.';}
+else if(stravaOnly){const b=nb;b.style.display='block';
+  b.innerHTML=`<b>${stravaOnly} activities came through without details.</b> intervals.icu can't share activities that it imported from Strava through its API. Connect Garmin/Coros/Suunto directly in intervals.icu (Settings → Connections) so those show up here.`;}
+}
+
+/* ================= TABS ================= */
+document.getElementById('nav').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b===t));
+  document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+t.dataset.t));
+  location.hash=t.dataset.t;});
+if(location.hash){const b=document.querySelector(`nav button[data-t="${location.hash.slice(1)}"]`);b&&b.click();}
+
+/* ================= SVG CHART HELPERS ================= */
+const tip=document.getElementById('tip');
+function showTip(e,html,host){tip.innerHTML=html;tip.style.display='block';const r=host.getBoundingClientRect();
+  let x=e.clientX+14,y=e.clientY+14;const tw=tip.offsetWidth;if(x+tw>window.innerWidth-8)x=e.clientX-tw-14;
+  tip.style.left=(x+window.scrollX)+'px';tip.style.top=(y+window.scrollY)+'px';}
+function hideTip(){tip.style.display='none'}
+function niceMax(v){if(v<=0)return 10;const p=Math.pow(10,Math.floor(Math.log10(v)));const n=v/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p}
+// bars: [{label, plan, segs:[{v,color,name}], tip}]
+function barChart(el,rows,{h=260,unit=''}={}){
+  const W=Math.max(640,el.clientWidth||900),P={l:44,r:8,t:10,b:38},iw=W-P.l-P.r,ih=h-P.t-P.b;
+  const max=niceMax(Math.max(...rows.map(r=>Math.max(r.plan||0,r.segs.reduce((s,x)=>s+x.v,0))),1));
+  const bw=iw/rows.length, y=v=>P.t+ih-(v/max)*ih;
+  let s=`<svg viewBox="0 0 ${W} ${h}" role="img">`;
+  for(let i=0;i<=4;i++){const v=max*i/4;s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${i?'grid':'axis'})" stroke-width="1"/><text x="${P.l-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--ink2)">${fmt(v)}</text>`}
+  rows.forEach((r,i)=>{const x0=P.l+i*bw, pw=Math.max(6,bw*0.72), aw=Math.max(4,bw*0.44);
+    if(r.plan) s+=`<rect x="${x0+(bw-pw)/2}" y="${y(r.plan)}" width="${pw}" height="${ih-(y(r.plan)-P.t)}" rx="4" fill="var(--plan)" opacity=".55"/>`;
+    let acc=0; r.segs.forEach((sg,j)=>{if(sg.v<=0)return;const top=y(acc+sg.v),bot=y(acc);s+=`<rect x="${x0+(bw-aw)/2}" y="${top}" width="${aw}" height="${Math.max(0,bot-top-(acc>0?2:0))}" rx="${j===r.segs.length-1||true?3:0}" fill="${sg.color}"/>`;acc+=sg.v});
+    if(r.cur) s+=`<rect x="${x0+1}" y="${P.t}" width="${bw-2}" height="${ih}" fill="none" stroke="var(--s1)" stroke-dasharray="3 3" rx="4"/>`;
+    if(rows.length<=26||i%2===0) s+=`<text x="${x0+bw/2}" y="${h-P.b+15}" text-anchor="middle" font-size="11" fill="var(--ink2)">${r.label}</text>`;
+    if(r.sub) s+=`<text x="${x0+bw/2}" y="${h-P.b+29}" text-anchor="middle" font-size="10" fill="var(--ink2)">${r.sub}</text>`;
+    s+=`<rect class="hit" data-i="${i}" x="${x0}" y="${P.t}" width="${bw}" height="${ih}" fill="transparent"/>`;});
+  s+='</svg>';el.innerHTML=s;
+  el.querySelectorAll('.hit').forEach(n=>{n.addEventListener('mousemove',e=>showTip(e,rows[+n.dataset.i].tip,el));n.addEventListener('mouseleave',hideTip)});
+}
+// lines: series [{name,color,pts:[{d,v}]}]
+function lineChart(el,series,{h=220,unit='',dec=0}={}){
+  const all=series.flatMap(s=>s.pts).filter(p=>p.v!=null);
+  if(!all.length){el.innerHTML='<p class="sub">No data yet.</p>';return}
+  const W=Math.max(480,el.clientWidth||600),P={l:40,r:10,t:10,b:26},iw=W-P.l-P.r,ih=h-P.t-P.b;
+  const t0=Math.min(...all.map(p=>+p.d)),t1=Math.max(...all.map(p=>+p.d))||t0+1;
+  let lo=Math.min(...all.map(p=>p.v)),hi=Math.max(...all.map(p=>p.v));const pad_=(hi-lo)*0.1||1;lo=Math.max(0,Math.floor(lo-pad_));hi=Math.ceil(hi+pad_);
+  const x=t=>P.l+((t-t0)/(t1-t0||1))*iw,y=v=>P.t+ih-((v-lo)/(hi-lo))*ih;
+  let s=`<svg viewBox="0 0 ${W} ${h}">`;
+  for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3;s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${i?'grid':'axis'})"/><text x="${P.l-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--ink2)">${fmt(v,dec)}</text>`}
+  const months=[];let m=new Date(t0);m=new Date(m.getFullYear(),m.getMonth()+1,1);while(+m<=t1){months.push(new Date(m));m=new Date(m.getFullYear(),m.getMonth()+1,1)}
+  months.forEach(mm=>s+=`<text x="${x(+mm)}" y="${h-8}" text-anchor="middle" font-size="11" fill="var(--ink2)">${mm.toLocaleString(undefined,{month:'short'})}</text>`);
+  if(+today>=t0&&+today<=t1) s+=`<line x1="${x(+today)}" x2="${x(+today)}" y1="${P.t}" y2="${P.t+ih}" stroke="var(--axis)" stroke-dasharray="3 3"/>`;
+  series.forEach(se=>{const pts=se.pts.filter(p=>p.v!=null);if(!pts.length)return;
+    s+=`<path d="${pts.map((p,i)=>(i?'L':'M')+x(+p.d).toFixed(1)+' '+y(p.v).toFixed(1)).join('')}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round"/>`;
+    if(pts.length<40) pts.forEach(p=>s+=`<circle cx="${x(+p.d)}" cy="${y(p.v)}" r="3" fill="${se.color}" stroke="var(--surface)" stroke-width="1.5"/>`);});
+  s+=`<line class="xh" y1="${P.t}" y2="${P.t+ih}" stroke="var(--ink2)" stroke-width="1" style="display:none"/><rect class="ov" x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent"/></svg>`;
+  el.innerHTML=s;const svg=el.querySelector('svg'),xh=el.querySelector('.xh');
+  el.querySelector('.ov').addEventListener('mousemove',e=>{const r=svg.getBoundingClientRect();const t=t0+((e.clientX-r.left)*(W/r.width)-P.l)/iw*(t1-t0);
+    let best=null;series[0].pts.concat(...series.slice(1).map(s=>s.pts)).forEach(p=>{if(p.v!=null&&(!best||Math.abs(p.d-t)<Math.abs(best.d-t)))best=p});
+    if(!best)return;xh.setAttribute('x1',x(+best.d));xh.setAttribute('x2',x(+best.d));xh.style.display='';
+    const k=iso(best.d);showTip(e,`<b>${best.d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</b><br>`+series.map(se=>{const p=se.pts.find(q=>iso(q.d)===k);return `<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${se.color};margin-right:5px"></span>${se.name}: ${p&&p.v!=null?fmt(p.v,dec)+unit:'–'}`}).join('<br>'),el)});
+  el.querySelector('.ov').addEventListener('mouseleave',()=>{xh.style.display='none';hideTip()});
+}
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+/* ================= OVERVIEW ================= */
+function renderOverview(){
+  const daysToRace=Math.round((RACE_DAY-today)/864e5);
+  const m=mondayOf(today),wk=weeks[iso(m)]||{run:0,hike:0,ft:0,hrs:0,load:0,long:0,tm:0,tmft:0,sat:0,sun:0};
+  const lastW=well.filter(w=>w.ctl!=null).slice(-1)[0];
+  const tiles=[];
+  tiles.push(`<div class="card"><h3>Race day</h3><div class="big">${daysToRace>0?daysToRace+' days':daysToRace===0?'Today!':'Done'}</div><div class="sub">Wed Mar 10, 2027 · ${Math.max(0,Math.ceil(daysToRace/7))} weeks</div></div>`);
+  if(curPlan){
+    const pm=wk.run/curPlan.miles*100, vt=wk.ft+wk.tmft, pv=curPlan.vert?vt/curPlan.vert*100:0;
+    tiles.push(`<div class="card"><h3>Week ${curPlan.wk} of 17 · <span class="pill ph-${curPlan.phase}">${curPlan.phase}</span></h3><div class="big">${fmt(wk.run,1)} <span class="sub">/ ${curPlan.miles} mi</span></div><div class="bar"><span style="width:${Math.min(100,pm)}%"></span></div><div class="sub">${fmt(pm)}% of plan reference${wk.hike>0.5?` · +${fmt(wk.hike,1)} mi hiking`:''}</div></div>`);
+    tiles.push(`<div class="card"><h3>Vert this week</h3><div class="big">${fmt(vt)} <span class="sub">/ ${fmt(curPlan.vert)} ft</span></div><div class="bar"><span style="width:${Math.min(100,pv)}%"></span></div><div class="sub">${fmt(pv)}% of plan · includes ~${fmt(wk.tmft)} ft treadmill (est. at 15%); outdoor vert is barometric and over-reads</div></div>`);
+  } else tiles.push(`<div class="card"><h3>Plan</h3><div class="big">${curWk<1?'Not started':'Complete'}</div></div>`);
+  const it=INCLINE_TARGET[curWk];
+  if(it) tiles.push(`<div class="card"><h3>Treadmill incline time</h3><div class="big">${fmt(wk.tm,1)} <span class="sub">/ ${it} hrs</span></div><div class="bar"><span style="width:${Math.min(100,wk.tm/it*100)}%"></span></div><div class="sub">At 15%, 3.0–3.3 mph. Counts treadmill activities (or "incline" in the name).</div></div>`);
+  tiles.push(`<div class="card"><h3>Back-to-back this weekend</h3><div class="big">${fmt(wk.sat,1)} / ${fmt(wk.sun,1)} <span class="sub">mi</span></div><div class="sub">Sat / Sun on-foot miles. ${curPlan?esc((curPlan.key.match(/B2B[^.]*/)||[''])[0]):''}</div></div>`);
+  const rx=curPlan?PHASE_RX[curPlan.phase]:null, sdone=strThisWeek();
+  if(rx) tiles.push(`<div class="card"><h3>Strength this week</h3><div class="big">${sdone} <span class="sub">/ ${rx.n} sessions</span></div><div class="bar"><span style="width:${rx.n?Math.min(100,sdone/rx.n*100):100}%;background:var(--s3)"></span></div><div class="sub">${esc(rx.sessions)}</div></div>`);
+  if(lastW) tiles.push(`<div class="card"><h3>Fitness / form</h3><div class="big">${fmt(lastW.ctl)} <span class="sub">CTL</span></div><div class="sub">Fatigue ${fmt(lastW.atl)} · Form ${fmt(lastW.ctl-lastW.atl)}${lastW.restingHR?` · RHR ${lastW.restingHR}`:''}${lastW.hrv?` · HRV ${fmt(lastW.hrv)}`:''}</div></div>`);
+  // flags
+  const chk=LS.get('checkins',[]).sort((a,b)=>a.date<b.date?1:-1).slice(0,3);
+  const flags=[];
+  if(chk.length>=2&&chk.slice(0,2).every(c=>+c.legs&&+c.legs<=2)) flags.push('Legs rated 2 or lower two days running — consider swapping the next hard session for easy miles.');
+  if(chk.length&&/(^|\D)([3-9]|10)\s*\/\s*10/.test(chk[0].niggle||'')) flags.push(`Latest check-in: "${chk[0].niggle}". If it changes your gait, stop the session.`);
+  const rhr=well.filter(w=>w.restingHR).slice(-14);
+  if(rhr.length>=7){const base=rhr.slice(0,-3).reduce((s,w)=>s+w.restingHR,0)/(rhr.length-3);const last3=rhr.slice(-3).reduce((s,w)=>s+w.restingHR,0)/3;if(last3-base>=5)flags.push(`Resting HR up ~${fmt(last3-base)} bpm vs your 2-week baseline — sleep and easy days first.`)}
+  tiles.push(`<div class="card"><h3>Flags</h3>${flags.length?'<ul class="tight">'+flags.map(f=>`<li class="bad">⚠ ${esc(f)}</li>`).join('')+'</ul>':'<div class="ok">✓ Nothing flagged</div><div class="sub">From check-ins and resting HR.</div>'}</div>`);
+  document.getElementById('ov-tiles').innerHTML=tiles.join('');
+  // week strip
+  document.getElementById('ov-weektitle').textContent=curPlan?`Week ${curPlan.wk} · ${curPlan.dates} · ${curPlan.phase}`:'This week';
+  document.getElementById('ov-keys').innerHTML=curPlan?`<b>Key sessions:</b> ${esc(curPlan.key)}<br><span class="sub"><b>Climbing / TKD:</b> ${esc(curPlan.xt)}</span><br><span class="sub">Current setup: hill day → treadmill 15% + stairs; taekwondo dropped, climbing 2×/week (see Plan → What's changed).</span>`:'';
+  const tmpl=['Rest or easy · climbing','Treadmill 15% incline','Medium-long (+20 min threshold)','Easy / incline · climbing','Easy or rest','Long run (B2B day 1)','B2B day 2'];
+  let days='';for(let i=0;i<7;i++){const d=addDays(m,i),k=iso(d);const da=acts.filter(a=>iso(a.date)===k);
+    days+=`<div class="day ${k===iso(today)?'today':''}"><div class="d">${d.toLocaleDateString(undefined,{weekday:'short',day:'numeric'})}</div><div class="sub">${tmpl[i]}</div>${da.map(a=>`<div class="a">${RUN.test(a.type)?'🏃':HIKE.test(a.type)?'🥾':STRENGTH.test(a.type)?'🏋️':CLIMB.test(a.type)?'🧗':'•'} ${esc(a.type)}${a.mi>0.1?` ${fmt(a.mi,1)} mi`:''}${a.ft>50?` · ${fmt(a.ft)} ft`:''}</div>`).join('')}</div>`}
+  document.getElementById('ov-days').innerHTML=days;
+  document.getElementById('ov-notes').innerHTML=curPlan?`<p>${esc(curPlan.notes)}</p>${rx?`<p class="sub"><b>Strength:</b> ${esc(rx.sessions)}. ${esc(rx.vol)}</p>`:''}`:'<p class="sub">Outside the plan window.</p>';
+  const fw=well.filter(w=>w.date>=addDays(today,-120));
+  lineChart(document.getElementById('ch-fit'),[{name:'Fitness (CTL)',color:css('--s1'),pts:fw.map(w=>({d:w.date,v:w.ctl}))},{name:'Fatigue (ATL)',color:css('--s2'),pts:fw.map(w=>({d:w.date,v:w.atl}))}]);
+}
+
+/* ================= MILEAGE ================= */
+function renderMileage(){
+  const first=acts.length?mondayOf(acts.reduce((a,b)=>a.date<b.date?a:b).date):PLAN_START;
+  const start=new Date(Math.max(+first,+addDays(PLAN_START,-8*7)));
+  const rows=[],vrows=[];
+  for(let d=new Date(start);d<=addDays(PLAN_START,16*7);d=addDays(d,7)){
+    const k=iso(d),w=weeks[k]||{run:0,hike:0,ft:0,hrs:0,long:0,load:0,tmft:0},n=weekNo(d),p=PLAN.find(x=>x.wk===n);
+    const lbl=n>=1?'W'+n:d.toLocaleDateString(undefined,{month:'numeric',day:'numeric'});
+    const future=d>today;
+    rows.push({label:lbl,sub:p?p.phase.slice(0,4):'',plan:p?.miles,cur:k===iso(mondayOf(today)),segs:future?[]:[{v:w.run,color:css('--s1')},{v:w.hike,color:css('--s3')}],
+      tip:`<b>${p?'Week '+p.wk+' · '+p.dates+' · '+p.phase:'Week of '+d.toLocaleDateString()}</b><br>${p?'Plan ref: '+p.miles+' mi<br>':''}Run: ${fmt(w.run,1)} mi · Hike/walk: ${fmt(w.hike,1)} mi<br>Longest run: ${fmt(w.long,1)} mi · ${fmt(w.hrs,1)} hrs`});
+    vrows.push({label:lbl,plan:p?.vert,cur:k===iso(mondayOf(today)),segs:future?[]:[{v:w.ft,color:css('--s1')},{v:w.tmft,color:css('--s3')}],tip:`<b>${p?'Week '+p.wk:'Week of '+d.toLocaleDateString()}</b><br>${p?'Plan: '+fmt(p.vert)+' ft<br>':''}Outdoor (recorded): ${fmt(w.ft)} ft<br>Treadmill (est. at 15%): ${fmt(w.tmft)} ft<br>Total: ${fmt(w.ft+w.tmft)} ft`});
+  }
+  barChart(document.getElementById('ch-miles'),rows);
+  barChart(document.getElementById('ch-vert'),vrows,{h:220});
+  let t='<tr><th>Week</th><th>Dates</th><th>Phase</th><th class="n">Plan mi</th><th class="n">Run mi</th><th class="n">Hike mi</th><th class="n">% plan</th><th class="n">Plan ft</th><th class="n">Actual ft</th><th class="n">Long run</th><th class="n">Sat / Sun</th><th class="n">Treadmill hrs</th><th class="n">Hours</th><th class="n">Load</th><th class="n">Strength</th></tr>';
+  PLAN.forEach(p=>{const d=addDays(PLAN_START,(p.wk-1)*7),w=weeks[iso(d)];const fut=d>today;
+    const pct=w?w.run/p.miles*100:0;
+    t+=`<tr class="${p.wk===curWk?'cur':''}"><td>${p.wk}</td><td>${p.dates}</td><td><span class="pill ph-${p.phase}">${p.phase}</span></td><td class="n">${p.miles}</td><td class="n">${fut?'':fmt(w?.run,1)}</td><td class="n">${fut?'':fmt(w?.hike,1)}</td><td class="n">${fut?'':fmt(pct)+'%'}</td><td class="n">${fmt(p.vert)}</td><td class="n">${fut?'':fmt((w?.ft||0)+(w?.tmft||0))}</td><td class="n">${fut?'':fmt(w?.long,1)}</td><td class="n">${fut?'':fmt(w?.sat,1)+' / '+fmt(w?.sun,1)}</td><td class="n">${fut?'':fmt(w?.tm,1)}${INCLINE_TARGET[p.wk]?' <span class="sub">/ '+INCLINE_TARGET[p.wk]+'</span>':''}</td><td class="n">${fut?'':fmt(w?.hrs,1)}</td><td class="n">${fut?'':fmt(w?.load)}</td><td class="n">${fut?'':(w?.str||0)}</td></tr>`});
+  document.getElementById('tbl-weeks').innerHTML=t;
+}
+
+/* ================= PLAN ================= */
+function renderPlan(){
+  let t='<tr><th>Wk</th><th>Dates</th><th>Phase</th><th class="n">Miles</th><th class="n">Vert</th><th>Key sessions</th><th>Climbing / TKD</th><th>Notes</th></tr>';
+  PLAN.forEach(p=>t+=`<tr class="${p.wk===curWk?'cur':''}"><td>${p.wk}</td><td style="white-space:nowrap">${p.dates}</td><td><span class="pill ph-${p.phase}">${p.phase}</span></td><td class="n">${p.miles}</td><td class="n">${fmt(p.vert)}</td><td>${esc(p.key)}</td><td>${esc(p.xt)}</td><td class="sub">${esc(p.notes)}</td></tr>`);
+  t+=`<tr><td></td><td><b>Totals</b></td><td></td><td class="n"><b>${PLAN.reduce((s,p)=>s+p.miles,0)}</b></td><td class="n"><b>${fmt(PLAN.reduce((s,p)=>s+p.vert,0))}</b></td><td colspan="3"></td></tr>`;
+  document.getElementById('tbl-plan').innerHTML=t;
+  document.getElementById('plan-updates').innerHTML=UPDATES.map(u=>`<li>${esc(u)}</li>`).join('');
+  document.getElementById('plan-dates').innerHTML='<table>'+KEY_DATES.map(k=>{const dd=Math.round((k[0]-today)/864e5);return `<tr class="${dd<0?'muted':''}"><td style="white-space:nowrap">${k[0].toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</td><td><b>${esc(k[1])}</b><div class="sub">${esc(k[2])}</div></td><td class="n sub">${dd>0?dd+' d':dd===0?'today':'done'}</td></tr>`}).join('')+'</table>';
+  document.getElementById('plan-protocols').innerHTML=Object.entries(PROTOCOLS).map(([k,v])=>`<div class="card"><h3>${k}</h3><ul class="tight">${v.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+}
+
+/* ================= STRENGTH ================= */
+function exList(list,key){const done=LS.get('exdone.'+key+'.'+iso(today),{});
+  return list.map((e,i)=>`<div class="ex"><input type="checkbox" data-k="${key}" data-i="${i}" ${done[i]?'checked':''}><div><b>${esc(e[0])}</b><div class="sub">${esc(e[2]||'')}</div></div><div class="sub" style="text-align:right">${esc(e[1])}</div></div>`).join('')+`<div class="sub" style="margin-top:6px">Tick exercises as you go; ticks reset daily. Use “Log a session” below to record it.</div>`}
+function renderStrength(){
+  const rx=curPlan?PHASE_RX[curPlan.phase]:PHASE_RX.Build;
+  document.getElementById('st-now').innerHTML=`<p><span class="pill ph-${curPlan?.phase||'Build'}">${curPlan?.phase||'—'}</span> <b>${esc(rx.sessions)}</b></p><p class="sub">${esc(rx.vol)}</p><p class="sub">Keep hard days hard: lift on an incline or climbing day, never the day before the weekend back-to-back.</p>`;
+  const s=strThisWeek();
+  document.getElementById('st-count').innerHTML=`<div class="big">${s} / ${rx.n}</div><div class="sub">Counts sessions A/B you log here, or Weight Training activities in intervals.icu (whichever is higher).</div>`;
+  document.getElementById('st-A').innerHTML=exList(STR_A,'A');
+  document.getElementById('st-B').innerHTML=exList(STR_B,'B');
+  document.getElementById('st-P').innerHTML=exList(STR_P.map(p=>[p[0],p[1],'']),'P');
+  document.getElementById('st-phase').innerHTML=`<table><tr><th>Phase</th><th>Sessions</th><th>How</th></tr>${Object.entries(PHASE_RX).map(([k,v])=>`<tr><td><span class="pill ph-${k}">${k}</span></td><td>${esc(v.sessions)}</td><td class="sub">${esc(v.vol)}</td></tr>`).join('')}</table><p class="sub">Climbing 2×/week covers upper body and grip. It doesn't load the legs eccentrically, which is what the step-downs and calf raises are for: quads and feet are what fail on 36,000–40,000 ft of descent. Descent itself still comes from running the downs at Umstead and Pilot often; frequency matters more than volume (repeated-bout effect).</p>`;
+  document.querySelectorAll('.ex input').forEach(c=>c.addEventListener('change',()=>{const k='exdone.'+c.dataset.k+'.'+iso(today);const d=LS.get(k,{});d[c.dataset.i]=c.checked;LS.set(k,d)}));
+  const log=strLog().sort((a,b)=>a.date<b.date?1:-1);
+  document.getElementById('tbl-str').innerHTML='<tr><th>Date</th><th>Session</th><th>Notes</th><th class="n">RPE</th><th></th></tr>'+(log.length?log.map((l,i)=>`<tr><td>${l.date}</td><td>${esc(l.session)}</td><td>${esc(l.notes)}</td><td class="n">${esc(l.rpe)}</td><td><button class="ghost" data-del="${l.id}" style="padding:1px 8px">✕</button></td></tr>`).join(''):'<tr><td colspan="5" class="sub">No sessions logged yet.</td></tr>');
+  document.querySelectorAll('#tbl-str [data-del]').forEach(b=>b.onclick=()=>{LS.set('strlog',strLog().filter(x=>x.id!==b.dataset.del));renderStrength();renderOverview()});
+}
+document.getElementById('f-str').addEventListener('submit',e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));f.id=Date.now().toString(36);const l=strLog();l.push(f);LS.set('strlog',l);e.target.reset();e.target.date.value=iso(today);renderStrength();renderOverview()});
+
+/* ================= TRACKING ================= */
+function renderTracking(){
+  const w=well.filter(x=>x.date>=addDays(today,-90));
+  const hasR=w.some(x=>x.restingHR),hasH=w.some(x=>x.hrv);
+  document.getElementById('lg-hr').innerHTML=`<span><i style="background:var(--s1)"></i>Resting HR (bpm)</span><span><i style="background:var(--s2)"></i>HRV (ms)</span>`;
+  hasR?lineChart(document.getElementById('ch-rhr'),[{name:'Resting HR',color:css('--s1'),pts:w.map(x=>({d:x.date,v:x.restingHR||null}))}],{h:160,unit:' bpm'}):document.getElementById('ch-rhr').innerHTML='<p class="sub">No resting HR in intervals.icu wellness yet.</p>';
+  hasH?lineChart(document.getElementById('ch-hrv'),[{name:'HRV',color:css('--s2'),pts:w.map(x=>({d:x.date,v:x.hrv||null}))}],{h:160,unit:' ms'}):document.getElementById('ch-hrv').innerHTML='<p class="sub">No HRV in intervals.icu wellness yet.</p>';
+  const chk=LS.get('checkins',[]);
+  const sl={};w.forEach(x=>{if(x.sleepSecs)sl[iso(x.date)]=x.sleepSecs/3600});chk.forEach(c=>{if(c.sleep&&!sl[c.date])sl[c.date]=+c.sleep});
+  const spts=Object.entries(sl).map(([k,v])=>({d:parseD(k),v})).filter(p=>p.d>=addDays(today,-60)).sort((a,b)=>a.d-b.d);
+  lineChart(document.getElementById('ch-sleep'),[{name:'Sleep',color:css('--s1'),pts:spts}],{h:200,unit:' h',dec:1});
+  const rows=chk.sort((a,b)=>a.date<b.date?1:-1);
+  document.getElementById('tbl-chk').innerHTML='<tr><th>Date</th><th class="n">Sleep</th><th class="n">Legs</th><th>Feet / niggles</th><th class="n">Carbs g/hr</th><th class="n">Stomach</th><th>Notes</th><th></th></tr>'+(rows.length?rows.map(c=>`<tr><td>${c.date}</td><td class="n">${esc(c.sleep)}</td><td class="n">${esc(c.legs)}</td><td>${esc(c.niggle)}</td><td class="n">${esc(c.fuel)}</td><td class="n">${esc(c.gut)}</td><td>${esc(c.notes)}</td><td><button class="ghost" data-delc="${c.date}" style="padding:1px 8px">✕</button></td></tr>`).join(''):'<tr><td colspan="8" class="sub">No check-ins yet.</td></tr>');
+  document.querySelectorAll('[data-delc]').forEach(b=>b.onclick=()=>{LS.set('checkins',LS.get('checkins',[]).filter(x=>x.date!==b.dataset.delc));renderTracking();renderOverview()});
+}
+document.getElementById('f-chk').addEventListener('submit',e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const l=LS.get('checkins',[]).filter(x=>x.date!==f.date);l.push(f);LS.set('checkins',l);e.target.reset();e.target.date.value=iso(today);renderTracking();renderOverview()});
+document.getElementById('btn-exp').onclick=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('a200.'))o[k]=localStorage.getItem(k)}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.download=`a200-logs-${iso(today)}.json`;a.click()};
+function logsJSON(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('a200.'))o[k]=localStorage.getItem(k)}}catch(e){}return JSON.stringify(o,null,1)}
+if(self.claude)document.getElementById('btn-exp').style.display='none';
+document.getElementById('btn-copy').onclick=async()=>{const m=document.getElementById('copy-msg');try{await navigator.clipboard.writeText(logsJSON());m.textContent='Copied. Paste into a .json file to keep it.'}catch(e){m.textContent='Copy was blocked here.'}};
+document.getElementById('btn-imp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const o=JSON.parse(t);Object.entries(o).forEach(([k,v])=>{if(k.startsWith('a200.'))localStorage.setItem(k,v)});location.reload()})};
+
+/* ================= RACE ================= */
+function checklist(el,key,items){const st=LS.get(key,{});
+  el.innerHTML=items.map((t,i)=>`<label class="chk"><input type="checkbox" data-i="${i}" ${st[i]?'checked':''}><span>${esc(t)}</span></label>`).join('');
+  el.querySelectorAll('input').forEach(c=>c.onchange=()=>{const s=LS.get(key,{});s[c.dataset.i]=c.checked;LS.set(key,s)})}
+function renderRace(){
+  const d=Math.round((RACE_DAY-today)/864e5);
+  const c1=Math.round((new Date(2027,0,22)-today)/864e5),c2=Math.round((new Date(2027,1,6)-today)/864e5);
+  document.getElementById('race-tiles').innerHTML=[
+    ['Race day',d>0?d+' days':'—','Wed Mar 10, 2027 · 7:00 AM · Franklin NC'],['Camp 1',c1>0?c1+' days':'Done','Fri Jan 22 · Pilot Mtn'],['Camp 2',c2>0?c2+' days':'Done','Sat Feb 6 · Stone Mountain 50K'],['Course','200.2 mi','36,400–40,000 ft · 110-hr cutoff']
+  ].map(t=>`<div class="card"><h3>${t[0]}</h3><div class="big">${t[1]}</div><div class="sub">${t[2]}</div></div>`).join('');
+  const ic={aid:'⛑️ Aid',water:'💧 Water',crew:'🚗 Crew',view:'👀 View',finish:'🏁 Finish'};
+  let prev=0;
+  document.getElementById('tbl-course').innerHTML='<tr><th class="n">Mile</th><th class="n">Gap</th><th>Type</th><th>Point</th></tr>'+COURSE.map(c=>{let gap='';if(c[2]==='aid'||c[2]==='finish'||c[2]==='crew'){gap=fmt(c[0]-prev,1);prev=c[0]}
+    return `<tr><td class="n">${c[0].toFixed(1)}</td><td class="n sub">${gap}</td><td style="white-space:nowrap">${ic[c[2]]}</td><td>${esc(c[1])}</td></tr>`}).join('')+'<tr><td colspan="4" class="sub">Mile marks are measured along the course line in your CalTopo export, so expect ±1 mi vs. the official guide. Gap = miles since the previous aid/crew point. Scaly Mtn crew access sits off the line and isn\'t placed.</td></tr>';
+  checklist(document.getElementById('cl-camp1'),'camp1',CAMP_ITEMS);
+  checklist(document.getElementById('cl-camp2'),'camp2',CAMP2_ITEMS);
+  checklist(document.getElementById('cl-open'),'open',OPEN_ITEMS);
+  document.getElementById('tbl-sched').innerHTML='<tr><th>Segment</th><th class="n">Cum. mi</th><th class="n">Sleep after</th></tr>'+RACE_SCHED.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join('');
+  checklist(document.getElementById('cl-kit'),'kit',KIT);
+  const n=document.getElementById('camp-notes');n.value=LS.get('campnotes','');n.oninput=()=>LS.set('campnotes',n.value);
+}
+
+/* ================= LIVE DATA ================= */
+const CFG_KEY='a200.cfg';
+const getCfg=()=>{try{return JSON.parse(localStorage.getItem(CFG_KEY))||null}catch(e){return null}};
+async function loadLive(){
+  if(self.claude) return false;
+  const c=getCfg(); if(!c||!c.key||!c.athlete) return false;
+  const msg=document.getElementById('hdrmeta'); msg.textContent='Loading from intervals.icu…';
+  const h={Authorization:'Basic '+btoa('API_KEY:'+c.key)}, base=`https://intervals.icu/api/v1/athlete/${encodeURIComponent(c.athlete)}`;
+  const oldest='2026-08-01', newest=iso(addDays(today,1));
+  try{
+    const [a,w,n]=await Promise.all([`${base}/activities?oldest=${oldest}&newest=${newest}`,`${base}/wellness?oldest=${oldest}&newest=${newest}`,`${base}/events?oldest=2026-11-01&newest=2027-03-31&category=NOTE`].map(u=>fetch(u,{headers:h}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})));
+    D={fetched:new Date().toISOString(),live:true,activities:a,wellness:w}; prepData();
+    applyNotes(n); renderHeader(); renderAll(); return true;
+  }catch(e){
+    renderHeader(); const b=document.getElementById('nodata'); b.style.display='block';
+    b.innerHTML=`<b>Couldn't reach intervals.icu</b> (${esc(e.message)}). ${D?'Showing the last saved snapshot.':''} Check the athlete ID and key in Settings.`;
+    return false;
+  }
+}
+document.getElementById('btn-set').onclick=()=>{const p=document.getElementById('setpanel');p.style.display=p.style.display==='none'?'block':'none';const c=getCfg()||{};document.getElementById('set-athlete').value=c.athlete||'';document.getElementById('set-apikey').value=c.key||'';document.getElementById('set-aikey').value=c.ai||''};
+document.getElementById('btn-save').onclick=async()=>{const c={athlete:document.getElementById('set-athlete').value.trim(),key:document.getElementById('set-apikey').value.trim(),ai:document.getElementById('set-aikey').value.trim()};
+  try{localStorage.setItem(CFG_KEY,JSON.stringify(c))}catch(e){}const m=document.getElementById('set-msg');m.textContent='Loading…';
+  const ok=await loadLive(); m.textContent=ok?'Connected. Data loads fresh each time you open the page.':'That didn\'t work. Check both values.'; if(ok)document.getElementById('setpanel').style.display='none'};
+if(self.claude){document.getElementById('btn-set').style.display='none';document.getElementById('btn-refresh').style.display='none'}
+document.getElementById('btn-refresh').onclick=()=>{if(getCfg())loadLive();else document.getElementById('btn-set').click()};
+
+/* ================= SYNC (logs saved as a note in intervals.icu) ================= */
+const SYNC_DATE='2026-11-15', SYNC_NAME='A200 dashboard data', CTX_NAME='A200 coach context';
+let syncId=null, syncTimer=null, syncReady=false, coachCtx='';
+function icuFetch(path,opts={}){const c=getCfg();return fetch(`https://intervals.icu/api/v1/athlete/${encodeURIComponent(c.athlete)}${path}`,{...opts,headers:{Authorization:'Basic '+btoa('API_KEY:'+c.key),'Content-Type':'application/json',...(opts.headers||{})}}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.status===204?null:r.json()})}
+function localState(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('a200.')&&k!==CFG_KEY)o[k]=localStorage.getItem(k)}}catch(e){}return o}
+function applyNotes(notes){
+  notes=Array.isArray(notes)?notes:[];
+  const st=notes.find(x=>x.name===SYNC_NAME&&String(x.start_date_local).startsWith(SYNC_DATE));
+  const ctx=notes.find(x=>x.name===CTX_NAME); coachCtx=ctx?.description||'';
+  syncId=st?.id||null;
+  let remote=null;try{remote=st?JSON.parse(st.description||'{}'):null}catch(e){}
+  const localSaved=+(localStorage.getItem('a200._saved')||0), remoteSaved=+(remote?.['a200._saved']||0);
+  if(remote&&(remoteSaved>localSaved||(localSaved===0&&Object.keys(remote).length))){try{Object.keys(localState()).forEach(k=>{if(!(k in remote)&&k!=='a200._saved')localStorage.removeItem(k)});Object.entries(remote).forEach(([k,v])=>localStorage.setItem(k,v))}catch(e){}}
+  syncReady=true;
+  if(!remote||localSaved>remoteSaved) scheduleSync();
+  renderCoach(notes.filter(x=>String(x.name||'').startsWith('A200 Coach')).sort((a,b)=>String(b.start_date_local).localeCompare(String(a.start_date_local))||(b.id-a.id)));
+}
+function scheduleSync(){if(!syncReady||self.claude||!getCfg())return;clearTimeout(syncTimer);syncTimer=setTimeout(pushState,1200)}
+async function pushState(){
+  const body={category:'NOTE',start_date_local:SYNC_DATE+'T00:00:00',name:SYNC_NAME,description:JSON.stringify(localState())};
+  try{const r=syncId?await icuFetch(`/events/${syncId}`,{method:'PUT',body:JSON.stringify(body)}):await icuFetch('/events',{method:'POST',body:JSON.stringify(body)});if(r?.id)syncId=r.id;setSyncMsg('Saved to intervals.icu')}
+  catch(e){setSyncMsg('Not saved to intervals.icu yet ('+e.message+'); kept on this device')}
+}
+function setSyncMsg(t){const m=document.getElementById('syncmsg');if(m)m.textContent=t}
+
+/* ================= COACH ================= */
+function mdLite(t){ // tiny, safe markdown: headings, bullets, bold
+  const lines=esc(t||'').split(/\r?\n/);let h='',inList=false;
+  for(let l of lines){l=l.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+    if(/^\s*[-*•]\s+/.test(l)){if(!inList){h+='<ul>';inList=true}h+='<li>'+l.replace(/^\s*[-*•]\s+/,'')+'</li>';continue}
+    if(inList){h+='</ul>';inList=false}
+    if(/^#{1,4}\s/.test(l))h+='<h4>'+l.replace(/^#{1,4}\s/,'')+'</h4>';else if(l.trim())h+='<p>'+l+'</p>';}
+  return h+(inList?'</ul>':'');}
+function renderCoach(list){
+  if(!list.length)return;
+  const [cur,...older]=list, d=parseD(String(cur.start_date_local));
+  document.getElementById('coach-latest').innerHTML=`<div class="sub">${esc(cur.name)} · ${d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</div>`+mdLite(cur.description);
+  if(older.length){document.getElementById('coach-older').style.display='';document.getElementById('coach-list').innerHTML=older.map(o=>`<details><summary>${esc(o.name)}</summary><div class="coachtxt">${mdLite(o.description)}</div></details>`).join('')}
+}
+function coachSnapshot(){
+  const m=mondayOf(today),rows=[];
+  for(let i=8;i>=0;i--){const d=addDays(m,-7*i),w=weeks[iso(d)]||{},n=weekNo(d),p=PLAN.find(x=>x.wk===n);
+    rows.push(`${iso(d)}${p?` (wk ${p.wk} ${p.phase}, plan ${p.miles} mi/${p.vert} ft)`:''}: run ${fmt(w.run,1)} mi, hike ${fmt(w.hike,1)}, outdoor vert ${fmt(w.ft)} ft, treadmill ${fmt(w.tm,1)} h (~${fmt(w.tmft)} ft est), long ${fmt(w.long,1)}, Sat/Sun ${fmt(w.sat,1)}/${fmt(w.sun,1)}, strength ${w.str||0}, climbing ${w.climb||0}`)}
+  const recent=acts.filter(a=>a.date>=addDays(today,-14)).sort((a,b)=>a.date-b.date).map(a=>`${iso(a.date)} ${a.type} "${a.name}" ${fmt(a.mi,1)} mi ${fmt(a.hrs,2)} h ${fmt(a.ft)} ft load ${a.icu_training_load??'-'} HR ${a.average_heartrate??'-'}`);
+  const lw=well.slice(-14).map(w=>`${iso(w.date)} CTL ${fmt(w.ctl)} ATL ${fmt(w.atl)} RHR ${w.restingHR??'-'}`);
+  const nxt=PLAN.filter(p=>p.wk>=curWk&&p.wk<curWk+3).map(p=>`Wk ${p.wk} ${p.dates} ${p.phase}: ${p.miles} mi, ${p.vert} ft. ${p.key}`);
+  return [`Today: ${today.toDateString()}. Race: Appalachian 200, Wed Mar 10 2027.`,'Weekly history (oldest first):',...rows,'Plan, current and next weeks:',...nxt,'Changes since the plan:',...UPDATES.map(u=>'- '+u),
+    'Strength routine A: '+STR_A.map(e=>e[0]+' '+e[1]).join('; '),'Strength additions B: '+STR_B.map(e=>e[0]+' '+e[1]).join('; '),
+    'Strength log (recent): '+JSON.stringify(LS.get('strlog',[]).slice(-12)),'Check-ins (recent): '+JSON.stringify(LS.get('checkins',[]).slice(-10)),
+    'Activities, last 14 days:',...recent,'Wellness, last 14 days:',...lw].join('\n');
+}
+const COACH_SYSTEM=`You are Stephen's ultramarathon coach for the Appalachian 200 (200.2 mi, ~36-40k ft, Mar 10 2027). Be direct and answer the question asked. Calibrate claims to evidence; say when something is a physiological argument rather than a finding. Don't over-caution or treat resolved minor injuries as fragility. Mileage is an output of the required sessions (long run, back-to-backs, camps, vert), not a target. No VO2 work; no doubles below ~85 mpw. Hill day = treadmill 15% incline (2-3 h/wk, vest progression) plus stairs; climbing 2x/wk; strength 2x/wk 20-25 min. When recommending a week, give a day-by-day layout with miles, the key sessions, treadmill time, and specific strength workouts with sets/reps/load progression. Keep it under 350 words unless asked for more. Use short headings and bullets.`;
+async function askCoach(){
+  const c=getCfg()||{}, out=document.getElementById('ask-out'), q=document.getElementById('ask-q').value.trim(); if(!q)return;
+  if(!c.ai){out.innerHTML='<p class="sub">To ask questions anytime, add an Anthropic API key in <b>Settings</b> (from console.anthropic.com, billed per use). Weekly coach notes arrive here on Sundays without it.</p>';return}
+  out.innerHTML='<p class="sub">Thinking…</p>';document.getElementById('ask-btn').disabled=true;
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':c.ai,'anthropic-version':'2023-06-01','anthropic-beta':'server-side-fallback-2026-07-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-opus-5-5',max_tokens:16000,fallbacks:'default',output_config:{effort:'medium'},system:COACH_SYSTEM+(coachCtx?'\n\nBackground from earlier coaching:\n'+coachCtx:''),messages:[{role:'user',content:coachSnapshot()+'\n\nQuestion: '+q}]})});
+    const j=await r.json(); if(!r.ok)throw new Error(j?.error?.message||('HTTP '+r.status));
+    if(j.stop_reason==='refusal')throw new Error('The model declined this question.');
+    const txt=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+    out.innerHTML=mdLite(txt)+'<button class="ghost" id="ask-save" style="margin-top:6px">Save to coach notes</button>';
+    document.getElementById('ask-save').onclick=async()=>{try{await icuFetch('/events',{method:'POST',body:JSON.stringify({category:'NOTE',start_date_local:iso(today)+'T00:00:00',name:'A200 Coach · Q&A',description:'Q: '+q+'\n\n'+txt})});document.getElementById('ask-save').textContent='Saved';loadLive()}catch(e){document.getElementById('ask-save').textContent='Save failed'}};
+  }catch(e){out.innerHTML=`<p class="bad">${esc(e.message)}</p>`}
+  finally{document.getElementById('ask-btn').disabled=false}
+}
+document.getElementById('ask-btn').onclick=askCoach;
+if(self.claude)document.getElementById('ask-wrap').style.display='none';
+
+/* ================= INIT ================= */
+document.querySelectorAll('form.log input[type=date]').forEach(i=>i.value=iso(today));
+function renderAll(){renderOverview();renderMileage();renderPlan();renderStrength();renderTracking();renderRace()}
+renderHeader();
+renderAll();
+loadLive();
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{renderOverview();renderMileage();renderTracking()},200)});
+document.getElementById('nav').addEventListener('click',()=>setTimeout(()=>{renderOverview();renderMileage();renderTracking()},0));
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('form.log input,form.log select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
