@@ -108,6 +108,7 @@ details summary{cursor:pointer;color:var(--ink2);margin:6px 0}
   </div>
   <p class="sub" id="set-msg"></p>
   <div style="border-top:1px solid var(--grid);padding-top:10px;margin-top:6px"><button class="ghost" id="btn-link">Set up another device</button>
+  <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input id="set-paste" placeholder="Or paste a setup link here" style="flex:1;min-width:180px" autocomplete="off"><button class="ghost" id="btn-paste">Use link</button></div>
   <div id="link-out" style="display:none;margin-top:10px"><p class="sub">Scan this with your phone's camera, or copy the link and send it to yourself. It contains your keys, so don't share it.</p><div id="qr" style="background:#fff;padding:10px;display:inline-block;border-radius:8px"></div><div style="margin-top:8px"><button class="ghost" id="btn-copylink">Copy setup link</button> <span class="sub" id="link-msg"></span></div></div></div>
 </div>
 <nav id="nav">
@@ -635,11 +636,13 @@ document.getElementById('btn-save').onclick=async()=>{const c={athlete:document.
   try{localStorage.setItem(CFG_KEY,JSON.stringify(c))}catch(e){}const m=document.getElementById('set-msg');m.textContent='Loading…';
   const ok=await loadLive(); m.textContent=ok?'Connected. Data loads fresh each time you open the page.':'That didn\'t work. Check both values.'; if(ok)document.getElementById('setpanel').style.display='none'};
 if(self.claude){document.getElementById('btn-set').style.display='none';document.getElementById('btn-refresh').style.display='none'}
-function setupLink(){const c=getCfg();return c?location.origin+location.pathname+'#setup='+btoa(unescape(encodeURIComponent(JSON.stringify(c)))):''}
+function setupLink(){const c0=getCfg(),c=c0&&{...c0,ai:aiKey()};return c?location.origin+location.pathname+'#setup='+btoa(unescape(encodeURIComponent(JSON.stringify(c)))):''}
 document.getElementById('btn-link').onclick=()=>{const u=setupLink(),o=document.getElementById('link-out');if(!u){document.getElementById('set-msg').textContent='Save your keys first.';return}
   o.style.display='block';const q=document.getElementById('qr');q.textContent='Loading QR code…';
   const draw=()=>{q.textContent='';new QRCode(q,{text:u,width:220,height:220,correctLevel:QRCode.CorrectLevel.L})};
   if(window.QRCode)draw();else{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';sc.onload=draw;sc.onerror=()=>q.textContent='QR code unavailable; use Copy setup link.';document.head.appendChild(sc)}};
+document.getElementById('btn-paste').onclick=()=>{const v=document.getElementById('set-paste').value,i=v.indexOf('#setup=');if(i<0){document.getElementById('set-msg').textContent='That isn\'t a setup link.';return}
+  try{const c=JSON.parse(decodeURIComponent(escape(atob(v.slice(i+7)))));localStorage.setItem('a200.cfg',JSON.stringify(c));document.getElementById('set-paste').value='';document.getElementById('btn-set').click();loadLive()}catch(e){document.getElementById('set-msg').textContent='Couldn\'t read that link.'}};
 document.getElementById('btn-copylink').onclick=async()=>{try{await navigator.clipboard.writeText(setupLink());document.getElementById('link-msg').textContent='Copied.'}catch(e){document.getElementById('link-msg').textContent='Copy blocked.'}};
 document.getElementById('btn-refresh').onclick=()=>{if(getCfg())loadLive();else document.getElementById('btn-set').click()};
 
@@ -655,7 +658,7 @@ function applyNotes(notes){
   syncId=st?.id||null;
   let remote=null;try{remote=st?JSON.parse(st.description||'{}'):null}catch(e){}
   const localSaved=+(localStorage.getItem('a200._saved')||0), remoteSaved=+(remote?.['a200._saved']||0);
-  if(remote&&(remoteSaved>localSaved||(localSaved===0&&Object.keys(remote).length))){try{Object.keys(localState()).forEach(k=>{if(!(k in remote)&&k!=='a200._saved')localStorage.removeItem(k)});Object.entries(remote).forEach(([k,v])=>localStorage.setItem(k,v))}catch(e){}}
+  if(remote&&(remoteSaved>localSaved||(localSaved===0&&Object.keys(remote).length))){try{Object.entries(remote).forEach(([k,v])=>localStorage.setItem(k,v))}catch(e){}}
   syncReady=true;
   if(!remote||localSaved>remoteSaved) scheduleSync();
   renderCoach(notes.filter(x=>String(x.name||'').startsWith('A200 Coach')).sort((a,b)=>String(b.start_date_local).localeCompare(String(a.start_date_local))||(b.id-a.id)));
@@ -699,25 +702,25 @@ function coachSnapshot(){
     'Activities, last 14 days:',...recent,'Wellness, last 14 days:',...lw].join('\n');
 }
 const COACH_SYSTEM=`You are Stephen's ultramarathon coach for the Appalachian 200 (200.2 mi, ~36-40k ft, Mar 10 2027). Be direct and answer the question asked. Calibrate claims to evidence; say when something is a physiological argument rather than a finding. Don't over-caution or treat resolved minor injuries as fragility. Stephen wants weekly plans to hit the plan's weekly mileage and vert targets (given in the data). Build every week to its target (within about 3 miles) around the key sessions (long run, back-to-backs, camps, treadmill vert). Only go off target for a concrete reason in his check-ins or data, say so explicitly, and still show the on-target version. No VO2 work; no doubles below ~85 mpw. Hill day = treadmill 15% incline (2-3 h/wk, vest progression) plus stairs; climbing 2x/wk; strength 2x/wk 20-25 min. When recommending a week, give a day-by-day layout with miles, the key sessions, treadmill time, and specific strength workouts with sets/reps/load progression. Keep it under 350 words unless asked for more. Use short headings and bullets.`;
+const aiKey=()=>((getCfg()||{}).ai||'').trim();
 async function askCoach(q0,outId,btnId,schema,render){
   const c=getCfg()||{}, out=document.getElementById(outId||'ask-out'), btn=document.getElementById(btnId||'ask-btn'), q=(q0||document.getElementById('ask-q').value).trim(); if(!q)return;
-  if(!c.ai){
-    const full=COACH_SYSTEM+(coachCtx?'\n\nBackground:\n'+coachCtx:'')+'\n\n'+coachSnapshot()+'\n\nQuestion: '+q;
-    let copied=false;try{await navigator.clipboard.writeText(full);copied=true}catch(e){}
-    out.innerHTML=copied?'<p>Copied your question with this week\'s data. <a href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude</a> and paste it.</p>':'<p class="bad">Copy was blocked. Select the text below, copy it, and paste it into Claude.</p><textarea rows="6" style="width:100%" readonly id="ask-copy"></textarea>';
-    if(!copied)document.getElementById('ask-copy').value=full;
-    else window.open('https://claude.ai/new','_blank','noopener');
+  const ai=aiKey();
+  if(!ai){
+    out.innerHTML='<p class="bad">No Anthropic API key on this device yet. Add it once in <b>Settings</b> (top right) and this browser remembers it. To copy it to another device, use Settings → Set up another device.</p><button class="ghost" id="'+(outId||'ask-out')+'-claude">Ask in the Claude app instead</button>';
+    document.getElementById((outId||'ask-out')+'-claude').onclick=async()=>{const full=COACH_SYSTEM+(coachCtx?'\n\nBackground:\n'+coachCtx:'')+'\n\n'+coachSnapshot()+'\n\nQuestion: '+q;try{await navigator.clipboard.writeText(full)}catch(e){}window.open('https://claude.ai/new','_blank','noopener')};
     return}
   out.innerHTML='<p class="sub">Thinking… (about 20–60 seconds)</p>';btn.disabled=true;
   try{
-    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':c.ai,'anthropic-version':'2023-06-01','anthropic-beta':'server-side-fallback-2026-07-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':ai,'anthropic-version':'2023-06-01','anthropic-beta':'server-side-fallback-2026-07-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},
       body:JSON.stringify({model:'claude-opus-5-5',max_tokens:16000,fallbacks:'default',output_config:schema?{effort:'medium',format:{type:'json_schema',schema}}:{effort:'medium'},system:COACH_SYSTEM+(coachCtx?'\n\nBackground from earlier coaching:\n'+coachCtx:''),messages:[{role:'user',content:coachSnapshot()+'\n\nQuestion: '+q}]})});
     const j=await r.json(); if(!r.ok)throw new Error(j?.error?.message||('HTTP '+r.status));
     if(j.stop_reason==='refusal')throw new Error('The model declined this question.');
     let txt=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
     const sid=(outId||'ask-out')+'-save';
-    let html;if(schema&&render){const o=JSON.parse(txt);html=render(o);txt=planToText(o)}else html=mdLite(txt);
-    out.innerHTML=html+`<div class="sub" style="margin-top:6px">Answered by ${esc(j.model||'Claude')}</div><button class="ghost" id="${sid}" style="margin-top:6px">Save to coach notes</button>`;
+    let html,o=null;if(schema&&render){o=JSON.parse(txt);html=render(o);txt=planToText(o)}else html=mdLite(txt);
+    const ans=LS.get('answers',{});ans[outId||'ask-out']={q,txt,json:o,model:j.model||'',at:Date.now()};LS.set('answers',ans);
+    out.innerHTML=html+`<div class="sub" style="margin-top:6px">Answered by ${esc(j.model||'Claude')} · saved here and synced to your other devices</div><button class="ghost" id="${sid}" style="margin-top:6px">Also add to my intervals.icu calendar</button>`;
     document.getElementById(sid).onclick=async()=>{const b=document.getElementById(sid);try{await icuFetch('/events',{method:'POST',body:JSON.stringify({category:'NOTE',start_date_local:iso(today)+'T00:00:00',name:'A200 Coach · Q&A',description:'Q: '+q+'\n\n'+txt})});b.textContent='Saved';loadLive()}catch(e){b.textContent='Save failed'}};
   }catch(e){out.innerHTML=`<p class="bad">${esc(e.message)}</p>`}
   finally{btn.disabled=false}
@@ -743,7 +746,11 @@ if(self.claude){['ask-wrap','mi-coach','st-coach'].forEach(i=>{const e=document.
 
 /* ================= INIT ================= */
 document.querySelectorAll('form.log input[type=date]').forEach(i=>i.value=iso(today));
-function renderAll(){renderOverview();renderMileage();renderPlan();renderStrength();renderTracking();renderRace()}
+function restoreAnswers(){const ans=LS.get('answers',{});
+  for(const [id,a] of Object.entries(ans)){const el=document.getElementById(id);if(!el||!a||el.dataset.at==String(a.at))continue;el.dataset.at=a.at;
+    const when=new Date(a.at).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    el.innerHTML=(id==='ask-out'&&a.q?`<p class="sub"><b>You asked:</b> ${esc(a.q)}</p>`:'')+(a.json&&id==='mi-coach-out'?renderMilesPlan(a.json):mdLite(a.txt))+`<div class="sub" style="margin-top:6px">${esc(a.model||'Coach')} · ${when}. Press the button again for a fresh one.</div>`;}}
+function renderAll(){renderOverview();renderMileage();renderPlan();renderStrength();renderTracking();renderRace();try{restoreAnswers()}catch(e){}}
 renderHeader();
 renderAll();
 loadLive();
