@@ -79,7 +79,14 @@ form.log label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:v
 details summary{cursor:pointer;color:var(--ink2);margin:6px 0}
 .twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px} @media (max-width:900px){.twocol{grid-template-columns:1fr}.days{grid-template-columns:repeat(2,1fr)}}
 .muted{color:var(--ink2)}
-.coachtxt p{margin:6px 0}.coachtxt ul{margin:4px 0 8px;padding-left:20px}.coachtxt h4{margin:12px 0 4px;font-size:14px}
+.plan-wk{border:1px solid var(--grid);border-radius:10px;margin:10px 0;overflow:hidden}
+.plan-hd{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:10px 12px;background:var(--wash)}
+.plan-day{display:grid;grid-template-columns:52px 64px minmax(0,1fr);gap:10px;padding:9px 12px;border-top:1px solid var(--grid);align-items:start}
+.plan-day.rest{opacity:.65}
+.pd-d{font-weight:600}.pd-d span{display:block;font-weight:400;font-size:12px;color:var(--ink2)}
+.pd-m{font-size:20px;font-weight:650;line-height:1.1;text-align:right}.pd-m span{font-size:11px;font-weight:400;color:var(--ink2);margin-left:2px}
+.coachtxt table{border-collapse:collapse;margin:6px 0}.coachtxt td,.coachtxt th{border-bottom:1px solid var(--grid);padding:4px 8px}
+.coachtxt p{margin:6px 0}.scroll{overflow-x:auto}.coachtxt ul{margin:4px 0 8px;padding-left:20px}.coachtxt h4{margin:12px 0 4px;font-size:14px}
 @media (max-width:600px){header,nav{padding-left:12px;padding-right:12px}main{padding:12px 12px 40px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:12px}.big{font-size:24px}.days{grid-template-columns:1fr 1fr}}
 </style>
 <script src="data.js"></script>
@@ -145,12 +152,12 @@ details summary{cursor:pointer;color:var(--ink2);margin:6px 0}
     <div id="mi-coach-out" class="coachtxt" style="margin-top:10px"></div></div>
   <div class="card">
     <h3>Running miles per week: plan vs actual</h3>
-    <div class="legend"><span><i style="background:var(--plan)"></i>Plan reference (an output, not a floor)</span><span><i style="background:var(--s1)"></i>Run miles</span><span><i style="background:var(--s3)"></i>Hike / walk miles</span></div>
+    <div class="legend"><span><i style="background:var(--plan)"></i>Plan target</span><span><i style="background:var(--s1)"></i>Run miles</span><span><i style="background:var(--s3)"></i>Hike / walk miles</span></div>
     <div class="chart" id="ch-miles"></div>
   </div>
   <div class="card" style="margin-top:16px">
     <h3>Vertical gain per week (ft): plan vs actual</h3>
-    <div class="legend"><span><i style="background:var(--plan)"></i>Plan reference</span><span><i style="background:var(--s1)"></i>Outdoor, as recorded</span><span><i style="background:var(--s3)"></i>Treadmill, estimated at 15%</span></div>
+    <div class="legend"><span><i style="background:var(--plan)"></i>Plan target</span><span><i style="background:var(--s1)"></i>Outdoor, as recorded</span><span><i style="background:var(--s3)"></i>Treadmill, estimated at 15%</span></div>
     <div class="chart" id="ch-vert"></div>
   </div>
   <div class="card" style="margin-top:16px">
@@ -477,7 +484,7 @@ function renderOverview(){
   tiles.push(`<div class="card"><h3>Race day</h3><div class="big">${daysToRace>0?daysToRace+' days':daysToRace===0?'Today!':'Done'}</div><div class="sub">Wed Mar 10, 2027 · ${Math.max(0,Math.ceil(daysToRace/7))} weeks</div></div>`);
   if(curPlan){
     const pm=wk.run/curPlan.miles*100, vt=wk.ft+wk.tmft, pv=curPlan.vert?vt/curPlan.vert*100:0;
-    tiles.push(`<div class="card"><h3>Week ${curPlan.wk} of 17 · <span class="pill ph-${curPlan.phase}">${curPlan.phase}</span></h3><div class="big">${fmt(wk.run,1)} <span class="sub">/ ${curPlan.miles} mi</span></div><div class="bar"><span style="width:${Math.min(100,pm)}%"></span></div><div class="sub">${fmt(pm)}% of plan reference${wk.hike>0.5?` · +${fmt(wk.hike,1)} mi hiking`:''}</div></div>`);
+    tiles.push(`<div class="card"><h3>Week ${curPlan.wk} of 17 · <span class="pill ph-${curPlan.phase}">${curPlan.phase}</span></h3><div class="big">${fmt(wk.run,1)} <span class="sub">/ ${curPlan.miles} mi</span></div><div class="bar"><span style="width:${Math.min(100,pm)}%"></span></div><div class="sub">${fmt(pm)}% of weekly target${wk.hike>0.5?` · +${fmt(wk.hike,1)} mi hiking`:''}</div></div>`);
     tiles.push(`<div class="card"><h3>Vert this week</h3><div class="big">${fmt(vt)} <span class="sub">/ ${fmt(curPlan.vert)} ft</span></div><div class="bar"><span style="width:${Math.min(100,pv)}%"></span></div><div class="sub">${fmt(pv)}% of plan · includes ~${fmt(wk.tmft)} ft treadmill (est. at 15%); outdoor vert is barometric and over-reads</div></div>`);
   } else tiles.push(`<div class="card"><h3>Plan</h3><div class="big">${curWk<1?'Not started':'Complete'}</div></div>`);
   const it=INCLINE_TARGET[curWk];
@@ -664,11 +671,15 @@ function setSyncMsg(t){const m=document.getElementById('syncmsg');if(m)m.textCon
 /* ================= COACH ================= */
 function mdLite(t){ // tiny, safe markdown: headings, bullets, bold
   const lines=esc(t||'').split(/\r?\n/);let h='',inList=false;
+  let tbl=null;
+  const flush=()=>{if(tbl){h+='<div class="scroll"><table>'+tbl.map((r,i)=>'<tr>'+r.map(c=>i?'<td>'+c+'</td>':'<th>'+c+'</th>').join('')+'</tr>').join('')+'</table></div>';tbl=null}};
   for(let l of lines){l=l.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+    if(/^\s*\|.*\|\s*$/.test(l)){if(/^\s*\|[\s:|-]+\|\s*$/.test(l))continue;(tbl=tbl||[]).push(l.trim().slice(1,-1).split('|').map(c=>c.trim()));continue}
+    flush();
     if(/^\s*[-*•]\s+/.test(l)){if(!inList){h+='<ul>';inList=true}h+='<li>'+l.replace(/^\s*[-*•]\s+/,'')+'</li>';continue}
     if(inList){h+='</ul>';inList=false}
     if(/^#{1,4}\s/.test(l))h+='<h4>'+l.replace(/^#{1,4}\s/,'')+'</h4>';else if(l.trim())h+='<p>'+l+'</p>';}
-  return h+(inList?'</ul>':'');}
+  flush();return h+(inList?'</ul>':'');}
 function renderCoach(list){
   if(!list.length)return;
   const [cur,...older]=list, d=parseD(String(cur.start_date_local));
@@ -688,7 +699,7 @@ function coachSnapshot(){
     'Activities, last 14 days:',...recent,'Wellness, last 14 days:',...lw].join('\n');
 }
 const COACH_SYSTEM=`You are Stephen's ultramarathon coach for the Appalachian 200 (200.2 mi, ~36-40k ft, Mar 10 2027). Be direct and answer the question asked. Calibrate claims to evidence; say when something is a physiological argument rather than a finding. Don't over-caution or treat resolved minor injuries as fragility. Stephen wants weekly plans to hit the plan's weekly mileage and vert targets (given in the data). Build every week to its target (within about 3 miles) around the key sessions (long run, back-to-backs, camps, treadmill vert). Only go off target for a concrete reason in his check-ins or data, say so explicitly, and still show the on-target version. No VO2 work; no doubles below ~85 mpw. Hill day = treadmill 15% incline (2-3 h/wk, vest progression) plus stairs; climbing 2x/wk; strength 2x/wk 20-25 min. When recommending a week, give a day-by-day layout with miles, the key sessions, treadmill time, and specific strength workouts with sets/reps/load progression. Keep it under 350 words unless asked for more. Use short headings and bullets.`;
-async function askCoach(q0,outId,btnId){
+async function askCoach(q0,outId,btnId,schema,render){
   const c=getCfg()||{}, out=document.getElementById(outId||'ask-out'), btn=document.getElementById(btnId||'ask-btn'), q=(q0||document.getElementById('ask-q').value).trim(); if(!q)return;
   if(!c.ai){
     const full=COACH_SYSTEM+(coachCtx?'\n\nBackground:\n'+coachCtx:'')+'\n\n'+coachSnapshot()+'\n\nQuestion: '+q;
@@ -700,12 +711,13 @@ async function askCoach(q0,outId,btnId){
   out.innerHTML='<p class="sub">Thinking… (about 20–60 seconds)</p>';btn.disabled=true;
   try{
     const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':c.ai,'anthropic-version':'2023-06-01','anthropic-beta':'server-side-fallback-2026-07-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},
-      body:JSON.stringify({model:'claude-opus-5-5',max_tokens:16000,fallbacks:'default',output_config:{effort:'medium'},system:COACH_SYSTEM+(coachCtx?'\n\nBackground from earlier coaching:\n'+coachCtx:''),messages:[{role:'user',content:coachSnapshot()+'\n\nQuestion: '+q}]})});
+      body:JSON.stringify({model:'claude-opus-5-5',max_tokens:16000,fallbacks:'default',output_config:schema?{effort:'medium',format:{type:'json_schema',schema}}:{effort:'medium'},system:COACH_SYSTEM+(coachCtx?'\n\nBackground from earlier coaching:\n'+coachCtx:''),messages:[{role:'user',content:coachSnapshot()+'\n\nQuestion: '+q}]})});
     const j=await r.json(); if(!r.ok)throw new Error(j?.error?.message||('HTTP '+r.status));
     if(j.stop_reason==='refusal')throw new Error('The model declined this question.');
-    const txt=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+    let txt=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
     const sid=(outId||'ask-out')+'-save';
-    out.innerHTML=mdLite(txt)+`<div class="sub" style="margin-top:6px">Answered by ${esc(j.model||'Claude')}</div><button class="ghost" id="${sid}" style="margin-top:6px">Save to coach notes</button>`;
+    let html;if(schema&&render){const o=JSON.parse(txt);html=render(o);txt=planToText(o)}else html=mdLite(txt);
+    out.innerHTML=html+`<div class="sub" style="margin-top:6px">Answered by ${esc(j.model||'Claude')}</div><button class="ghost" id="${sid}" style="margin-top:6px">Save to coach notes</button>`;
     document.getElementById(sid).onclick=async()=>{const b=document.getElementById(sid);try{await icuFetch('/events',{method:'POST',body:JSON.stringify({category:'NOTE',start_date_local:iso(today)+'T00:00:00',name:'A200 Coach · Q&A',description:'Q: '+q+'\n\n'+txt})});b.textContent='Saved';loadLive()}catch(e){b.textContent='Save failed'}};
   }catch(e){out.innerHTML=`<p class="bad">${esc(e.message)}</p>`}
   finally{btn.disabled=false}
@@ -717,7 +729,15 @@ const Q_MILES=()=>{
   const t=`This week (week ${curWk}${p?', '+p.phase:''}): target ${p?.miles??'?'} mi and ${p?.vert??'?'} ft. Done so far through today: ${fmt(w.run+w.hike,1)} mi on foot (${fmt(w.run,1)} running) and ~${fmt(w.ft+w.tmft)} ft including treadmill estimate. Remaining days this week including today: ${daysLeft}. So about ${fmt(Math.max(0,(p?.miles||0)-(w.run+w.hike)),1)} mi and ${fmt(Math.max(0,(p?.vert||0)-(w.ft+w.tmft)))} ft remain.`+(pn?` Next week (week ${pn.wk}, ${pn.phase}): target ${pn.miles} mi and ${pn.vert} ft. Key sessions: ${pn.key}`:'');
   return `${t}\n\nLay out ${late?'the rest of this week and all of next week (Mon–Sun)':'the rest of this week (through Sunday)'} day by day: miles and session type each day, treadmill 15% time (hours, with estimated vert at ~2,400 ft/hr), the long run or back-to-back, and the threshold session. The layout MUST add up to each week's mileage target (within ±3 mi) and get as close as practical to the vert target. Show a running total per week and the final miles and vert against the target. Don't trim mileage for caution unless a check-in gives a concrete reason; if you do, say why and also give the on-target version.`};
 const Q_STR=()=>`Write my strength sessions for ${[0,5,6].includes(today.getDay())?'next week':'the rest of this week'}: which days (around my running and climbing), and for each session the exercises with sets, reps, tempo and specific load progression from what I've logged. Note anything to change because of check-ins, the phase, or upcoming big sessions.`;
-document.getElementById('mi-coach-btn').onclick=()=>askCoach(Q_MILES(),'mi-coach-out','mi-coach-btn');
+const DAY={type:'object',additionalProperties:false,required:['date','day','miles','session','details','treadmill_hours','vert_ft'],properties:{date:{type:'string',description:'YYYY-MM-DD'},day:{type:'string',description:'Mon, Tue...'},miles:{type:'number'},session:{type:'string',description:'Short title, max 5 words, e.g. Treadmill 15% incline, Long run, Rest'},details:{type:'string',description:'One short sentence: effort, where, fueling or form cue'},treadmill_hours:{type:'number'},vert_ft:{type:'number',description:'Estimated vert for the day'}}};
+const MILES_SCHEMA={type:'object',additionalProperties:false,required:['summary','weeks','notes'],properties:{summary:{type:'string',description:'One or two sentences'},weeks:{type:'array',items:{type:'object',additionalProperties:false,required:['label','target_miles','target_vert_ft','done_miles','planned_total_miles','planned_total_vert_ft','days'],properties:{label:{type:'string',description:'e.g. Week 5 · Dec 14–20'},target_miles:{type:'number'},target_vert_ft:{type:'number'},done_miles:{type:'number',description:'Miles already completed this week before the planned days'},planned_total_miles:{type:'number',description:'done_miles plus planned days'},planned_total_vert_ft:{type:'number'},days:{type:'array',items:DAY}}}},notes:{type:'array',items:{type:'string'},description:'Up to 4 short bullets: things to watch'}}};
+function renderMilesPlan(o){
+  const wk=w=>{const off=w.planned_total_miles-w.target_miles;
+    return `<div class="plan-wk"><div class="plan-hd"><b>${esc(w.label)}</b><span class="${Math.abs(off)<=3?'ok':'bad'}">${fmt(w.planned_total_miles,1)} / ${fmt(w.target_miles)} mi</span><span class="sub">${fmt(w.planned_total_vert_ft)} / ${fmt(w.target_vert_ft)} ft${w.done_miles>0?` · ${fmt(w.done_miles,1)} mi already done`:''}</span></div>`+
+    w.days.map(d=>`<div class="plan-day${d.miles?'':' rest'}"><div class="pd-d">${esc(d.day)}<span>${esc(String(d.date).slice(5).replace('-','/'))}</span></div><div class="pd-m">${d.miles?fmt(d.miles,1):'–'}<span>mi</span></div><div class="pd-s"><b>${esc(d.session)}</b><div class="sub">${esc(d.details)}${d.treadmill_hours?` · ${fmt(d.treadmill_hours,1)} h treadmill`:''}${d.vert_ft?` · ~${fmt(d.vert_ft)} ft`:''}</div></div></div>`).join('')+'</div>'};
+  return `<p>${esc(o.summary)}</p>`+(o.weeks||[]).map(wk).join('')+(o.notes?.length?'<ul>'+o.notes.map(n=>`<li>${esc(n)}</li>`).join('')+'</ul>':'');}
+function planToText(o){return o.summary+'\n\n'+(o.weeks||[]).map(w=>`## ${w.label}: ${w.planned_total_miles}/${w.target_miles} mi, ${w.planned_total_vert_ft}/${w.target_vert_ft} ft\n`+w.days.map(d=>`- **${d.day} ${d.date}:** ${d.miles} mi · ${d.session}. ${d.details}`).join('\n')).join('\n\n')+(o.notes?.length?'\n\n'+o.notes.map(n=>'- '+n).join('\n'):'')}
+document.getElementById('mi-coach-btn').onclick=()=>askCoach(Q_MILES(),'mi-coach-out','mi-coach-btn',MILES_SCHEMA,renderMilesPlan);
 document.getElementById('st-coach-btn').onclick=()=>askCoach(Q_STR(),'st-coach-out','st-coach-btn');
 if(self.claude){['ask-wrap','mi-coach','st-coach'].forEach(i=>{const e=document.getElementById(i);if(e)e.style.display='none'})}
 
