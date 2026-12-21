@@ -275,28 +275,27 @@ details summary{cursor:pointer;color:var(--ink2);margin:6px 0}
 const PLAN_START = new Date(2026,10,16); // Mon Nov 16 2026
 const RACE_DAY = new Date(2027,2,10);    // Wed Mar 10 2027
 const PLAN = [
- [1,'Nov 16–22','Build',55,6000,'Hill day #1: 6 mi of repeats (~2,400 ft). Long run 18 mi trail.','Climb 1–2x, TKD 2x as normal','Transition week — bump from base is modest on purpose. Learn the hill: alternate running and power-hiking ascents.'],
- [2,'Nov 23–29','Build',60,7000,'Hill day 7 mi. Long run 20 mi. First back-to-back: 20 Sat / 12 Sun.','Climb 1–2x, TKD 2x','Thanksgiving week — move sessions freely; the B2B can be Thu/Fri. Consistency beats layout.'],
- [3,'Nov 30–Dec 6','Build',65,7500,'Hill day 8 mi (~3,200 ft). Long run 22 mi with sustained climbs. B2B 20/14.','Climb 1–2x, TKD 2x','Add 20–30 min hiking with loaded pack on one easy day — power-hike economy matters as much as running fitness.'],
- [4,'Dec 7–13','Recovery',45,4000,'One moderate long run 14–16 mi. No hill day.','Climb 2x if desired, TKD 2x','Absorb the first block. If anything is niggling, this is the week it gets fixed, not pushed through.'],
- [5,'Dec 14–20','Build',70,8000,'Hill day 10 mi (~4,000 ft). B2B 22 Sat / 15 Sun, back half of Sat run after dark.','Climb 1x, TKD 2x','First 10-mi hill session — split it (e.g., 2 x 5 mi with a break) if form degrades. Start practicing race nutrition on all runs >2.5 hr.'],
- [6,'Dec 21–27','Build',65,7000,'Long run 20 mi. Hill day 8 mi. Flexible layout.','Climb/TKD as schedule allows',"Christmas week — planned moderate. Holding 65 through the holidays is a win; don't chase more."],
- [7,'Dec 28–Jan 3','Peak',75,9000,'B2B 24 Sat / 16 Sun. Hill day 10 mi. One night run 2–3 hr.','Climb 1x, TKD 2x',"Peak phase begins. Dial in the exact gear/lights/layers you'll use at Camp 1."],
- [8,'Jan 4–10','Peak',80,9500,'Hill day 12 mi (~4,800 ft) — full target session. B2B 22/16. Midweek medium-long 14.','Climb 1x easy, TKD 2x','Biggest conventional week. Descend the hill with intent — quads are the target organ, not lungs.'],
- [9,'Jan 11–17','Build',70,8000,'Long run 20 mi easy effort. Hill day 8 mi. Freshen late in week.','Climb 1x, TKD 1–2x','Slight step back ahead of Camp 1. Prep camp logistics: crew/aid plan, drop-bag rehearsal, food list.'],
- [10,'Jan 18–24','CAMP',88,11000,'CAMP 1 — Pilot Mtn: Marathon #1 Fri 5:00 pm; 1–2 hr full aid-station stop; Marathon #2 overnight. Rest of week easy.','No climbing/TKD this week',"Treat the break as race practice: hot meal, full foot care, complete kit change, then leave even if you don't want to. Target 3,500–5,000 ft per marathon."],
- [11,'Jan 25–31','Recovery',45,4000,'Easy running only. One 12-mi moderate run late in week if recovered.','Climb 1x easy, TKD 2x light','Sleep is the workout. Assess camp: feet, stomach, night lows — write the fixes down for Camp 2.'],
- [12,'Feb 1–7','CAMP',85,11000,'CAMP 2 — Stone Mountain Massacre 50K, Sat Feb 6 (was: Pilot Mtn Fri Feb 5). Loops 1–2 steady, short stops, add camp volume after the finish. Apply Camp 1 fixes.','No climbing/TKD this week','Last monster effort, ~4.5 weeks out. If Camp 1 recovery was poor, convert this to a single 50K night run instead — one great camp beats two mediocre ones.'],
- [13,'Feb 8–14','Recovery',45,4000,'Easy running. One 12–14 mi relaxed trail run.','Climb 1x, TKD 2x','Full absorption week. From here forward, nothing you do adds fitness for March 10 — you can only bank recovery or lose freshness.'],
- [14,'Feb 15–21','Peak',58,6000,'Last quality: hill day 8 mi + long run 16–18 mi with race-pace effort and full race kit/vest.','Climb 1x, TKD 2x',"Sharpening, not building. Final gear shakedown — everything you'll start the race in gets worn here."],
- [15,'Feb 22–28','Taper',42,4000,'Long run 12–14 mi. Short hill session 4–5 mi to stay in touch with climbing.','Climb 1x easy, TKD light','Volume drops, intensity touches remain. Expect phantom niggles and grumpiness — normal taper noise.'],
- [16,'Mar 1–7','Taper',30,2500,'Longest run 8–10 mi early in week. Everything easy with a few strides.','TKD light technique only','Protect sleep all week; the night before the night before matters most. Finalize crew/pacer logistics.'],
+ [1,'Nov 16–22','Build',55,6000,'Hill day #1: 6 mi of repeats (~2,400 ft). Long run 18 mi trail.','Climb 1–2x','Transition week — bump from base is modest on purpose. Learn the hill: alternate running and power-hiking ascents.'],
+ [2,'Nov 23–29','Build',60,7000,'Hill day 7 mi. Long run 20 mi. First back-to-back: 20 Sat / 12 Sun.','Climb 1–2x','Thanksgiving week — move sessions freely; the B2B can be Thu/Fri. Consistency beats layout.'],
+ [3,'Nov 30–Dec 6','Build',65,7500,'Hill day 8 mi (~3,200 ft). Long run 22 mi with sustained climbs. B2B 20/14.','Climb 1–2x','Add 20–30 min hiking with loaded pack on one easy day — power-hike economy matters as much as running fitness.'],
+ [4,'Dec 7–13','Recovery',45,4000,'One moderate long run 14–16 mi. No hill day.','Climb 2x if desired','Absorb the first block. If anything is niggling, this is the week it gets fixed, not pushed through.'],
+ [5,'Dec 14–20','Build',70,8000,'Hill day 10 mi (~4,000 ft). B2B 22 Sat / 15 Sun, back half of Sat run after dark.','Climb 1x','First 10-mi hill session — split it (e.g., 2 x 5 mi with a break) if form degrades. Start practicing race nutrition on all runs >2.5 hr.'],
+ [6,'Dec 21–27','Build',65,7000,'Long run 20 mi. Hill day 8 mi. Flexible layout.','Climbing as schedule allows',"Christmas week — planned moderate. Holding 65 through the holidays is a win; don't chase more."],
+ [7,'Dec 28–Jan 3','Peak',75,9000,'B2B 24 Sat / 16 Sun. Hill day 10 mi. One night run 2–3 hr.','Climb 1x',"Peak phase begins. Dial in the exact gear/lights/layers you'll use at Camp 1."],
+ [8,'Jan 4–10','Peak',80,9500,'Hill day 12 mi (~4,800 ft) — full target session. B2B 22/16. Midweek medium-long 14.','Climb 1x easy','Biggest conventional week. Descend the hill with intent — quads are the target organ, not lungs.'],
+ [9,'Jan 11–17','Build',70,8000,'Long run 20 mi easy effort. Hill day 8 mi. Freshen late in week.','Climb 1x','Slight step back ahead of Camp 1. Prep camp logistics: crew/aid plan, drop-bag rehearsal, food list.'],
+ [10,'Jan 18–24','CAMP',88,11000,'CAMP 1 — Pilot Mtn: Marathon #1 Fri 5:00 pm; 1–2 hr full aid-station stop; Marathon #2 overnight. Rest of week easy.','No climbing this week',"Treat the break as race practice: hot meal, full foot care, complete kit change, then leave even if you don't want to. Target 3,500–5,000 ft per marathon."],
+ [11,'Jan 25–31','Recovery',45,4000,'Easy running only. One 12-mi moderate run late in week if recovered.','Climb 1x easy','Sleep is the workout. Assess camp: feet, stomach, night lows — write the fixes down for Camp 2.'],
+ [12,'Feb 1–7','CAMP',85,11000,'CAMP 2 — Stone Mountain Massacre 50K, Sat Feb 6 (was: Pilot Mtn Fri Feb 5). Loops 1–2 steady, short stops, add camp volume after the finish. Apply Camp 1 fixes.','No climbing this week','Last monster effort, ~4.5 weeks out. If Camp 1 recovery was poor, convert this to a single 50K night run instead — one great camp beats two mediocre ones.'],
+ [13,'Feb 8–14','Recovery',45,4000,'Easy running. One 12–14 mi relaxed trail run.','Climb 1x','Full absorption week. From here forward, nothing you do adds fitness for March 10 — you can only bank recovery or lose freshness.'],
+ [14,'Feb 15–21','Peak',58,6000,'Last quality: hill day 8 mi + long run 16–18 mi with race-pace effort and full race kit/vest.','Climb 1x',"Sharpening, not building. Final gear shakedown — everything you'll start the race in gets worn here."],
+ [15,'Feb 22–28','Taper',42,4000,'Long run 12–14 mi. Short hill session 4–5 mi to stay in touch with climbing.','Climb 1x easy','Volume drops, intensity touches remain. Expect phantom niggles and grumpiness — normal taper noise.'],
+ [16,'Mar 1–7','Taper',30,2500,'Longest run 8–10 mi early in week. Everything easy with a few strides.','Climbing optional, easy','Protect sleep all week; the night before the night before matters most. Finalize crew/pacer logistics.'],
  [17,'Mar 8–10','RACE',10,0,'Mon/Tue: 2–4 mi shakeouts. Wed Mar 10: RACE — Appalachian 200.','None','Trust the two camps. Race plan: run the first 50 like a training day, eat on a timer, treat Sassafras 2nd pass (53.7) as checkpoint #1 of the real race.'],
 ].map(r=>({wk:r[0],dates:r[1],phase:r[2],miles:r[3],vert:r[4],key:r[5],xt:r[6],notes:r[7]}));
 
 const UPDATES = [
- 'Taekwondo dropped to free up time; climbing continues 2×/week.',
- 'Hill day → treadmill at 15% (True 450, garage): 2–3 hrs/week at 3.0–3.3 mph, ~2,400 ft/hr. Ramp 2 hr (wk of Dec 14) → 2.5 → 3.0 by early January. Progress with an 8–10 lb vest, not speed.',
+  'Hill day → treadmill at 15% (True 450, garage): 2–3 hrs/week at 3.0–3.3 mph, ~2,400 ft/hr. Ramp 2 hr (wk of Dec 14) → 2.5 → 3.0 by early January. Progress with an 8–10 lb vest, not speed.',
  'Steep work (25%+, 5–10 min, ~20 min/week) on stadium stairs or stairwells.',
  'Descent from Umstead weekly (run the downs), Pilot Mountain and western NC trips. Frequency beats volume.',
  'Weekly mileage and vert targets from the plan are the goal for each week (Stephen, Dec 18). The long run, B2B, camps and vert are the sessions to build the week around.',
@@ -314,7 +313,7 @@ const KEY_DATES = [
  [new Date(2027,2,10),'Appalachian 200 · 7:00 AM','Franklin NC · 110-hr cutoff (Sun ~9:00 PM)'],
 ];
 const PROTOCOLS = {
- 'Weekly template (Build/Peak weeks)':['Mon — Rest or 4–5 easy + evening taekwondo','Tue — Hill repeat day OR quality run','Wed — Medium-long 10–14 mi easy + taekwondo','Thu — Easy 6–8 mi + climbing gym (treat climbing as strength session)','Fri — Easy 4–6 mi or rest before big weekends',"Sat — Long run (the week's anchor)",'Sun — Second long run on B2B weeks, otherwise easy 8–10'],
+ 'Weekly template (Build/Peak weeks)':['Mon — Rest or 4–5 easy','Tue — Hill repeat day OR quality run','Wed — Medium-long 10–14 mi easy','Thu — Easy 6–8 mi + climbing gym (treat climbing as strength session)','Fri — Easy 4–6 mi or rest before big weekends',"Sat — Long run (the week's anchor)",'Sun — Second long run on B2B weeks, otherwise easy 8–10'],
  'Treadmill incline protocol (replaces the hill day)':['Target 2–3 hrs/week at 15%, 3.0–3.3 mph (~2,400 ft/hr). HR ~130 even on long legs — aerobic volume, not a hard session.','Shapes: (a) long steady block 75–90 min; (b) transition session alternating 10 min hike at 15% / 10 min run at 3–5%.','Progress with an 8–10 lb weighted vest, not speed.','Hands-off (no side rails) — good, it matches race hiking.'],
  'Original hill repeat protocol (¼-mile grass hill)':['Full session = 10–12 mi of repeats ≈ 40–48 ascents ≈ 4,000–4,800 ft. Build over 8 weeks (6 → 8 → 10 → 12 mi).','Alternate modes by ascent: run 2, power-hike 1. The race will be ~50% hiking; train it deliberately.','Run every descent with purpose — controlled but committed. Descents are the point of this session.','Vary lines on the face to mix grades and footing. Last 2–3 ascents at genuinely easy effort to practice climbing on empty legs.','Fuel it like a race: 200–300 cal/hr.'],
  'Pilot Mountain camp protocol':['Marathon #1 starts 5:00 pm → 1–2 hr stop → Marathon #2 through the night, finishing at dawn.','Run the stop as a scripted aid-station rehearsal: hot food, feet re-taped, full clothing change, restock vest — then LEAVE on schedule.','Loops with max vert (3,500–5,000 ft per marathon); staged car as your aid station.','Test the full race system: lights + backup, cold-hours layers, both shoe models, drop bags, caffeine timing (none before 10 pm).','Safety: share route/schedule, carry phone + headlamp spares.','Following 2 days: near-zero running.'],
@@ -515,7 +514,7 @@ function renderOverview(){
   document.getElementById('ov-tiles').innerHTML=tiles.join('');
   // week strip
   document.getElementById('ov-weektitle').textContent=curPlan?`Week ${curPlan.wk} · ${curPlan.dates} · ${curPlan.phase}`:'This week';
-  document.getElementById('ov-keys').innerHTML=curPlan?`<b>Key sessions:</b> ${esc(curPlan.key)}<br><span class="sub"><b>Climbing / TKD:</b> ${esc(curPlan.xt)}</span><br><span class="sub">Current setup: hill day → treadmill 15% + stairs; taekwondo dropped, climbing 2×/week (see Plan → What's changed).</span>`:'';
+  document.getElementById('ov-keys').innerHTML=curPlan?`<b>Key sessions:</b> ${esc(curPlan.key)}<br><span class="sub"><b>Climbing:</b> ${esc(curPlan.xt)}</span><br><span class="sub">Current setup: hill day → treadmill 15% + stairs; climbing 2×/week (see Plan → What's changed).</span>`:'';
   const tmpl=['Rest or easy · climbing','Treadmill 15% incline','Medium-long (+20 min threshold)','Easy / incline · climbing','Easy or rest','Long run (B2B day 1)','B2B day 2'];
   const plan=weekDayPlan(m), av=LS.get('avail',{}), adj=rebalance(m,plan,av);
   let days='';for(let i=0;i<7;i++){const d=addDays(m,i),k=iso(d);const da=acts.filter(a=>iso(a.date)===k),p=plan[k];
@@ -557,7 +556,7 @@ function renderMileage(){
 
 /* ================= PLAN ================= */
 function renderPlan(){
-  let t='<tr><th>Wk</th><th>Dates</th><th>Phase</th><th class="n">Miles</th><th class="n">Vert</th><th>Key sessions</th><th>Climbing / TKD</th><th>Notes</th></tr>';
+  let t='<tr><th>Wk</th><th>Dates</th><th>Phase</th><th class="n">Miles</th><th class="n">Vert</th><th>Key sessions</th><th>Climbing</th><th>Notes</th></tr>';
   PLAN.forEach(p=>t+=`<tr class="${p.wk===curWk?'cur':''}"><td>${p.wk}</td><td style="white-space:nowrap">${p.dates}</td><td><span class="pill ph-${p.phase}">${p.phase}</span></td><td class="n">${p.miles}</td><td class="n">${fmt(p.vert)}</td><td>${esc(p.key)}</td><td>${esc(p.xt)}</td><td class="sub">${esc(p.notes)}</td></tr>`);
   t+=`<tr><td></td><td><b>Totals</b></td><td></td><td class="n"><b>${PLAN.reduce((s,p)=>s+p.miles,0)}</b></td><td class="n"><b>${fmt(PLAN.reduce((s,p)=>s+p.vert,0))}</b></td><td colspan="3"></td></tr>`;
   document.getElementById('tbl-plan').innerHTML=t;
