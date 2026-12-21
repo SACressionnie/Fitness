@@ -79,7 +79,11 @@ form.log label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:v
 .day .pm{font-size:22px;font-weight:650;line-height:1.1;margin:2px 0}.day .pm span{font-size:11px;font-weight:400;color:var(--ink2);margin-left:2px}
 .day .ps{font-weight:600;margin:3px 0 2px}.day .pdx{color:var(--ink2);font-size:11.5px;line-height:1.35}
 .day .act{margin-top:6px;padding-top:5px;border-top:1px dashed var(--grid)}
-.day.rest .pm{color:var(--ink2)}.day.past.hit .pm{color:var(--s3)}
+.day.rest .pm{color:var(--ink2)}
+.day{position:relative}.day .opt{position:absolute;top:4px;right:4px;background:none;border:0;color:var(--ink2);font-size:16px;padding:2px 6px;cursor:pointer}
+.day .av{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px}.day .av button{font:inherit;font-size:11.5px;border:1px solid var(--border);background:none;color:var(--ink);border-radius:5px;padding:3px 6px;cursor:pointer}.day .av button.on{background:var(--s1);color:#fff;border-color:var(--s1)}
+.day.off{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--grid) 6px 7px)}.day .tag{display:inline-block;font-size:10.5px;font-weight:600;border-radius:4px;padding:1px 5px;background:var(--grid);color:var(--ink2);margin-left:4px}
+.day .was{font-size:11px;color:var(--ink2);text-decoration:line-through;margin-left:4px}.day.past.hit .pm{color:var(--s3)}
 details summary{cursor:pointer;color:var(--ink2);margin:6px 0}
 .twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px} @media (max-width:900px){.twocol{grid-template-columns:1fr}.days{grid-template-columns:repeat(2,1fr)}}
 .muted{color:var(--ink2)}
@@ -511,15 +515,16 @@ function renderOverview(){
   document.getElementById('ov-weektitle').textContent=curPlan?`Week ${curPlan.wk} · ${curPlan.dates} · ${curPlan.phase}`:'This week';
   document.getElementById('ov-keys').innerHTML=curPlan?`<b>Key sessions:</b> ${esc(curPlan.key)}<br><span class="sub"><b>Climbing / TKD:</b> ${esc(curPlan.xt)}</span><br><span class="sub">Current setup: hill day → treadmill 15% + stairs; taekwondo dropped, climbing 2×/week (see Plan → What's changed).</span>`:'';
   const tmpl=['Rest or easy · climbing','Treadmill 15% incline','Medium-long (+20 min threshold)','Easy / incline · climbing','Easy or rest','Long run (B2B day 1)','B2B day 2'];
-  const plan=weekDayPlan(m);
+  const plan=weekDayPlan(m), av=LS.get('avail',{}), adj=rebalance(m,plan,av);
   let days='';for(let i=0;i<7;i++){const d=addDays(m,i),k=iso(d);const da=acts.filter(a=>iso(a.date)===k),p=plan[k];
-    const doneMi=da.filter(a=>RUN.test(a.type)||HIKE.test(a.type)).reduce((t,a)=>t+(a.mi||0),0), past=k<iso(today);
-    const head=`<div class="d">${d.toLocaleDateString(undefined,{weekday:'short',day:'numeric'})}</div>`;
-    const body=p?`<div class="pm">${p.miles?fmt(p.miles,1):'Rest'}${p.miles?'<span>mi</span>':''}</div><div class="ps">${esc(p.session||'')}</div>${p.details?`<div class="pdx">${esc(p.details)}</div>`:''}${p.vert_ft?`<div class="pdx">~${fmt(p.vert_ft)} ft${p.treadmill_hours?` · ${fmt(p.treadmill_hours,1)} h treadmill`:''}</div>`:''}`:`<div class="sub">${tmpl[i]}</div>`;
-    const done=da.length?`<div class="act">${p&&p.miles&&doneMi>0.1?`<div class="sub"><b>${fmt(doneMi,1)}</b> of ${fmt(p.miles,1)} mi done</div>`:''}${da.map(a=>`<div class="a">${RUN.test(a.type)?'🏃':HIKE.test(a.type)?'🥾':STRENGTH.test(a.type)?'🏋️':CLIMB.test(a.type)?'🧗':'•'} ${esc(a.type)}${a.mi>0.1?` ${fmt(a.mi,1)} mi`:''}${a.ft>50?` · ${fmt(a.ft)} ft`:''}</div>`).join('')}</div>`:'';
-    const hit=p&&p.miles&&doneMi>=p.miles-0.5;
-    days+=`<div class="day ${k===iso(today)?'today':''} ${p&&!p.miles?'rest':''} ${past?'past':''} ${hit?'hit':''}">${head}${body}${done}</div>`}
-  const src=plan._src;document.getElementById('ov-plansrc').textContent=src?`Day plan from ${src}. Ask the coach on the Weekly mileage tab for a new one.`:'No coach plan for this week yet, so the cards show the template. The Sunday coach note fills them in.';
+    const a0=av[k]||{},pm=adj[k];const tag=a0.off?'<span class="tag">Day off</span>':a0.max!=null?`<span class="tag">Max ${fmt(a0.max,1)}</span>`:'';const doneMi=da.filter(a=>RUN.test(a.type)||HIKE.test(a.type)).reduce((t,a)=>t+(a.mi||0),0), past=k<iso(today);
+    const head=`<div class="d">${d.toLocaleDateString(undefined,{weekday:'short',day:'numeric'})}${tag||''}</div>${k>=iso(today)?`<button class="opt" data-k="${k}" aria-label="Availability">⋯</button>`:''}${openAv===k?`<div class="av"><button data-av="train" data-k="${k}" class="${!a0.off&&a0.max==null?'on':''}">Train</button><button data-av="off" data-k="${k}" class="${a0.off?'on':''}">Day off</button>${[4,6,8].map(x=>`<button data-av="${x}" data-k="${k}" class="${a0.max===x?'on':''}">Max ${x}</button>`).join('')}</div>`:''}`;
+    const mi=pm!=null?pm:(p?p.miles:0), moved=p&&pm!=null&&Math.abs(pm-p.miles)>0.05;
+    const body=a0.off?`<div class="pm">Off</div><div class="pdx">Marked as a day off. ${p&&p.miles?`The ${fmt(p.miles,1)} planned miles moved to the other days.`:''}</div>`:p?`<div class="pm">${mi?fmt(mi,1):'Rest'}${mi?'<span>mi</span>':''}${moved?`<span class="was">${fmt(p.miles,1)}</span>`:''}</div><div class="ps">${esc(p.session||'')}</div>${p.details?`<div class="pdx">${esc(p.details)}</div>`:''}${p.vert_ft?`<div class="pdx">~${fmt(p.vert_ft)} ft${p.treadmill_hours?` · ${fmt(p.treadmill_hours,1)} h treadmill`:''}</div>`:''}`:`<div class="sub">${tmpl[i]}</div>`;
+    const done=da.length?`<div class="act">${p&&mi&&doneMi>0.1?`<div class="sub"><b>${fmt(doneMi,1)}</b> of ${fmt(mi,1)} mi done</div>`:''}${da.map(a=>`<div class="a">${RUN.test(a.type)?'🏃':HIKE.test(a.type)?'🥾':STRENGTH.test(a.type)?'🏋️':CLIMB.test(a.type)?'🧗':'•'} ${esc(a.type)}${a.mi>0.1?` ${fmt(a.mi,1)} mi`:''}${a.ft>50?` · ${fmt(a.ft)} ft`:''}</div>`).join('')}</div>`:'';
+    const hit=p&&mi&&doneMi>=mi-0.5;
+    days+=`<div class="day ${k===iso(today)?'today':''} ${(p&&!mi)||a0.off?'rest':''} ${a0.off?'off':''} ${past?'past':''} ${hit?'hit':''}">${head}${body}${done}</div>`}
+  const src=plan._src;document.getElementById('ov-plansrc').textContent=src?`Day plan from ${src}. Tap ⋯ on a day to mark it off or cap its miles; the other days pick up the miles so the week still hits target.${adj._short>0.5?` ${fmt(adj._short,1)} mi couldn't be placed without overloading days, so ask the coach on the Weekly mileage tab.`:''}`:'No coach plan for this week yet, so the cards show the template. The Sunday coach note fills them in.';
   document.getElementById('ov-days').innerHTML=days;
   document.getElementById('ov-notes').innerHTML=curPlan?`<p>${esc(curPlan.notes)}</p>${rx?`<p class="sub"><b>Strength:</b> ${esc(rx.sessions)}. ${esc(rx.vol)}</p>`:''}`:'<p class="sub">Outside the plan window.</p>';
   const fw=well.filter(w=>w.date>=addDays(today,-120));
@@ -679,6 +684,23 @@ function applyNotes(notes){
 function noteDays(n){const t=n.description||'';const m=t.match(/```json\s*([\s\S]*?)```/);
   if(m){try{const j=JSON.parse(m[1]);const ds=Array.isArray(j)?j:(j.days||[]);return ds.filter(d=>d&&/^\d{4}-\d\d-\d\d$/.test(d.date))}catch(e){}}
   return []}
+let openAv=null;
+document.addEventListener('click',e=>{const b=e.target.closest('#ov-days button');if(!b)return;const k=b.dataset.k;
+  if(b.classList.contains('opt')){openAv=openAv===k?null:k;renderOverview();return}
+  const av=LS.get('avail',{}),v=b.dataset.av;if(v==='train')delete av[k];else if(v==='off')av[k]={off:true};else av[k]={max:+v};
+  Object.keys(av).forEach(x=>{if(x<iso(addDays(today,-21)))delete av[x]});LS.set('avail',av);openAv=null;renderOverview()});
+/* Move miles from days marked off/capped onto the remaining open days (not the long run), max +3.5 mi a day. */
+function rebalance(mon,plan,av){const out={_short:0};let spare=0;const ks=[...Array(7)].map((_,i)=>iso(addDays(mon,i))),t=iso(today);
+  const long=ks.reduce((b,k)=>(plan[k]?.miles||0)>(plan[b]?.miles||0)?k:b,ks[0]);
+  ks.forEach(k=>{const p=plan[k],a=av[k];if(!p||!a)return;if(a.off){spare+=p.miles||0;out[k]=0}else if(a.max!=null&&p.miles>a.max){spare+=p.miles-a.max;out[k]=a.max}});
+  if(spare<0.05)return out;
+  const el=ks.filter(k=>k>=t&&plan[k]&&plan[k].miles>0&&!av[k]&&k!==long);
+  const tot=el.reduce((s,k)=>s+plan[k].miles,0);let left=spare;
+  el.forEach(k=>{const add=Math.min(3.5,Math.round(spare*plan[k].miles/(tot||1)*2)/2);out[k]=plan[k].miles+add;left-=add});
+  if(Math.abs(left)>=0.25&&el.length){const k=el.slice().sort((a,b)=>plan[b].miles-plan[a].miles).find(k=>out[k]-plan[k].miles+left<=3.5&&out[k]+left>0);if(k){out[k]+=left;left=0}}
+  out._short=Math.max(0,left);return out}
+function availText(){const av=LS.get('avail',{}),ks=Object.keys(av).filter(k=>k>=iso(addDays(today,-7))).sort();
+  return ks.length?'Availability he set: '+ks.map(k=>`${k} ${av[k].off?'DAY OFF (0 mi)':'max '+av[k].max+' mi'}`).join('; ')+'. Plan around these exactly and move the miles to other days so the week still hits target.':''}
 function weekDayPlan(mon){const out={},keys=new Set([...Array(7)].map((_,i)=>iso(addDays(mon,i))));
   const srcs=notePlans.map(p=>({...p,label:p.name}));
   const a=LS.get('answers',{})['mi-coach-out'];
@@ -722,7 +744,7 @@ function coachSnapshot(){
   return [`Today: ${today.toDateString()}. Race: Appalachian 200, Wed Mar 10 2027.`,'Weekly history (oldest first):',...rows,'Plan, current and next weeks:',...nxt,'Changes since the plan:',...UPDATES.map(u=>'- '+u),
     'Strength routine A: '+STR_A.map(e=>e[0]+' '+e[1]).join('; '),'Strength additions B: '+STR_B.map(e=>e[0]+' '+e[1]).join('; '),
     'Strength log (recent): '+JSON.stringify(LS.get('strlog',[]).slice(-12)),'Check-ins (recent): '+JSON.stringify(LS.get('checkins',[]).slice(-10)),
-    'Activities, last 14 days:',...recent,'Wellness, last 14 days:',...lw].join('\n');
+    availText(),'Activities, last 14 days:',...recent,'Wellness, last 14 days:',...lw].join('\n');
 }
 const COACH_SYSTEM=`You are Stephen's ultramarathon coach for the Appalachian 200 (200.2 mi, ~36-40k ft, Mar 10 2027). Be direct and answer the question asked. Calibrate claims to evidence; say when something is a physiological argument rather than a finding. Don't over-caution or treat resolved minor injuries as fragility. Stephen wants weekly plans to hit the plan's weekly mileage and vert targets (given in the data). Build every week to its target (within about 3 miles) around the key sessions (long run, back-to-backs, camps, treadmill vert). Only go off target for a concrete reason in his check-ins or data, say so explicitly, and still show the on-target version. No VO2 work; no doubles below ~85 mpw. Hill day = treadmill 15% incline (2-3 h/wk, vest progression) plus stairs; climbing 2x/wk; strength 2x/wk 20-25 min. When recommending a week, give a day-by-day layout with miles, the key sessions, treadmill time, and specific strength workouts with sets/reps/load progression. Keep it under 350 words unless asked for more. Use short headings and bullets.`;
 const aiKey=()=>((getCfg()||{}).ai||'').trim();
@@ -752,7 +774,7 @@ document.getElementById('ask-btn').onclick=()=>askCoach();
 const Q_MILES=()=>{
   const m=mondayOf(today),w=weeks[iso(m)]||{run:0,hike:0,ft:0,tmft:0},p=PLAN.find(x=>x.wk===curWk),pn=PLAN.find(x=>x.wk===curWk+1);
   const late=[0,5,6].includes(today.getDay()), daysLeft=7-((today.getDay()+6)%7);
-  const t=`This week (week ${curWk}${p?', '+p.phase:''}): target ${p?.miles??'?'} mi and ${p?.vert??'?'} ft. Done so far through today: ${fmt(w.run+w.hike,1)} mi on foot (${fmt(w.run,1)} running) and ~${fmt(w.ft+w.tmft)} ft including treadmill estimate. Remaining days this week including today: ${daysLeft}. So about ${fmt(Math.max(0,(p?.miles||0)-(w.run+w.hike)),1)} mi and ${fmt(Math.max(0,(p?.vert||0)-(w.ft+w.tmft)))} ft remain.`+(pn?` Next week (week ${pn.wk}, ${pn.phase}): target ${pn.miles} mi and ${pn.vert} ft. Key sessions: ${pn.key}`:'');
+  const t=availText()+'\n'+`This week (week ${curWk}${p?', '+p.phase:''}): target ${p?.miles??'?'} mi and ${p?.vert??'?'} ft. Done so far through today: ${fmt(w.run+w.hike,1)} mi on foot (${fmt(w.run,1)} running) and ~${fmt(w.ft+w.tmft)} ft including treadmill estimate. Remaining days this week including today: ${daysLeft}. So about ${fmt(Math.max(0,(p?.miles||0)-(w.run+w.hike)),1)} mi and ${fmt(Math.max(0,(p?.vert||0)-(w.ft+w.tmft)))} ft remain.`+(pn?` Next week (week ${pn.wk}, ${pn.phase}): target ${pn.miles} mi and ${pn.vert} ft. Key sessions: ${pn.key}`:'');
   return `${t}\n\nLay out ${late?'the rest of this week and all of next week (Mon–Sun)':'the rest of this week (through Sunday)'} day by day: miles and session type each day, treadmill 15% time (hours, with estimated vert at ~2,400 ft/hr), the long run or back-to-back, and the threshold session. The layout MUST add up to each week's mileage target (within ±3 mi) and get as close as practical to the vert target. Show a running total per week and the final miles and vert against the target. Don't trim mileage for caution unless a check-in gives a concrete reason; if you do, say why and also give the on-target version.`};
 const Q_STR=()=>`Write my strength sessions for ${[0,5,6].includes(today.getDay())?'next week':'the rest of this week'}: which days (around my running and climbing), and for each session the exercises with sets, reps, tempo and specific load progression from what I've logged. Note anything to change because of check-ins, the phase, or upcoming big sessions.`;
 const DAY={type:'object',additionalProperties:false,required:['date','day','miles','session','details','treadmill_hours','vert_ft'],properties:{date:{type:'string',description:'YYYY-MM-DD'},day:{type:'string',description:'Mon, Tue...'},miles:{type:'number'},session:{type:'string',description:'Short title, max 5 words, e.g. Treadmill 15% incline, Long run, Rest'},details:{type:'string',description:'One short sentence: effort, where, fueling or form cue'},treadmill_hours:{type:'number'},vert_ft:{type:'number',description:'Estimated vert for the day'}}};
