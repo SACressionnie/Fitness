@@ -491,6 +491,8 @@ function renderOverview(){
   const lastW=well.filter(w=>w.ctl!=null).slice(-1)[0];
   const tiles=[];
   tiles.push(`<div class="card"><h3>Race day</h3><div class="big">${daysToRace>0?daysToRace+' days':daysToRace===0?'Today!':'Done'}</div><div class="sub">Wed Mar 10, 2027 · ${Math.max(0,Math.ceil(daysToRace/7))} weeks</div></div>`);
+  const SMM=new Date(2027,1,6),dSmm=Math.round((SMM-today)/864e5);
+  if(dSmm>=-1)tiles.push(`<div class="card"><h3>Stone Mountain Massacre 50K</h3><div class="big">${dSmm>0?dSmm+' days':dSmm===0?'Today!':'Done'}</div><div class="sub">Sat Feb 6, 2027 · ${Math.max(0,Math.ceil(dSmm/7))} weeks · Camp 2 (week 12), full race kit</div></div>`);
   if(curPlan){
     const pm=wk.run/curPlan.miles*100, vt=wk.ft+wk.tmft, pv=curPlan.vert?vt/curPlan.vert*100:0;
     tiles.push(`<div class="card"><h3>Week ${curPlan.wk} of 17 · <span class="pill ph-${curPlan.phase}">${curPlan.phase}</span></h3><div class="big">${fmt(wk.run,1)} <span class="sub">/ ${curPlan.miles} mi</span></div><div class="bar"><span style="width:${Math.min(100,pm)}%"></span></div><div class="sub">${fmt(pm)}% of weekly target${wk.hike>0.5?` · +${fmt(wk.hike,1)} mi hiking`:''}</div></div>`);
