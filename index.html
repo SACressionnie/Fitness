@@ -76,6 +76,10 @@ form.log label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:v
 .day.today{border-color:var(--s1);border-width:2px}
 .day .d{color:var(--ink2);font-weight:600;margin-bottom:4px}
 .day .a{margin:2px 0}
+.day .pm{font-size:22px;font-weight:650;line-height:1.1;margin:2px 0}.day .pm span{font-size:11px;font-weight:400;color:var(--ink2);margin-left:2px}
+.day .ps{font-weight:600;margin:3px 0 2px}.day .pdx{color:var(--ink2);font-size:11.5px;line-height:1.35}
+.day .act{margin-top:6px;padding-top:5px;border-top:1px dashed var(--grid)}
+.day.rest .pm{color:var(--ink2)}.day.past.hit .pm{color:var(--s3)}
 details summary{cursor:pointer;color:var(--ink2);margin:6px 0}
 .twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px} @media (max-width:900px){.twocol{grid-template-columns:1fr}.days{grid-template-columns:repeat(2,1fr)}}
 .muted{color:var(--ink2)}
@@ -128,7 +132,7 @@ details summary{cursor:pointer;color:var(--ink2);margin:6px 0}
   <div class="card wide" style="margin-top:16px">
     <h3 id="ov-weektitle">This week</h3>
     <div id="ov-keys" style="margin-bottom:10px"></div>
-    <div class="days" id="ov-days"></div>
+    <div class="days" id="ov-days"></div><div class="sub" id="ov-plansrc" style="margin-top:6px"></div>
   </div>
   <div class="card" style="margin-top:16px" id="coach-card">
     <h3>Coach</h3>
@@ -507,8 +511,15 @@ function renderOverview(){
   document.getElementById('ov-weektitle').textContent=curPlan?`Week ${curPlan.wk} · ${curPlan.dates} · ${curPlan.phase}`:'This week';
   document.getElementById('ov-keys').innerHTML=curPlan?`<b>Key sessions:</b> ${esc(curPlan.key)}<br><span class="sub"><b>Climbing / TKD:</b> ${esc(curPlan.xt)}</span><br><span class="sub">Current setup: hill day → treadmill 15% + stairs; taekwondo dropped, climbing 2×/week (see Plan → What's changed).</span>`:'';
   const tmpl=['Rest or easy · climbing','Treadmill 15% incline','Medium-long (+20 min threshold)','Easy / incline · climbing','Easy or rest','Long run (B2B day 1)','B2B day 2'];
-  let days='';for(let i=0;i<7;i++){const d=addDays(m,i),k=iso(d);const da=acts.filter(a=>iso(a.date)===k);
-    days+=`<div class="day ${k===iso(today)?'today':''}"><div class="d">${d.toLocaleDateString(undefined,{weekday:'short',day:'numeric'})}</div><div class="sub">${tmpl[i]}</div>${da.map(a=>`<div class="a">${RUN.test(a.type)?'🏃':HIKE.test(a.type)?'🥾':STRENGTH.test(a.type)?'🏋️':CLIMB.test(a.type)?'🧗':'•'} ${esc(a.type)}${a.mi>0.1?` ${fmt(a.mi,1)} mi`:''}${a.ft>50?` · ${fmt(a.ft)} ft`:''}</div>`).join('')}</div>`}
+  const plan=weekDayPlan(m);
+  let days='';for(let i=0;i<7;i++){const d=addDays(m,i),k=iso(d);const da=acts.filter(a=>iso(a.date)===k),p=plan[k];
+    const doneMi=da.filter(a=>RUN.test(a.type)||HIKE.test(a.type)).reduce((t,a)=>t+(a.mi||0),0), past=k<iso(today);
+    const head=`<div class="d">${d.toLocaleDateString(undefined,{weekday:'short',day:'numeric'})}</div>`;
+    const body=p?`<div class="pm">${p.miles?fmt(p.miles,1):'Rest'}${p.miles?'<span>mi</span>':''}</div><div class="ps">${esc(p.session||'')}</div>${p.details?`<div class="pdx">${esc(p.details)}</div>`:''}${p.vert_ft?`<div class="pdx">~${fmt(p.vert_ft)} ft${p.treadmill_hours?` · ${fmt(p.treadmill_hours,1)} h treadmill`:''}</div>`:''}`:`<div class="sub">${tmpl[i]}</div>`;
+    const done=da.length?`<div class="act">${p&&p.miles&&doneMi>0.1?`<div class="sub"><b>${fmt(doneMi,1)}</b> of ${fmt(p.miles,1)} mi done</div>`:''}${da.map(a=>`<div class="a">${RUN.test(a.type)?'🏃':HIKE.test(a.type)?'🥾':STRENGTH.test(a.type)?'🏋️':CLIMB.test(a.type)?'🧗':'•'} ${esc(a.type)}${a.mi>0.1?` ${fmt(a.mi,1)} mi`:''}${a.ft>50?` · ${fmt(a.ft)} ft`:''}</div>`).join('')}</div>`:'';
+    const hit=p&&p.miles&&doneMi>=p.miles-0.5;
+    days+=`<div class="day ${k===iso(today)?'today':''} ${p&&!p.miles?'rest':''} ${past?'past':''} ${hit?'hit':''}">${head}${body}${done}</div>`}
+  const src=plan._src;document.getElementById('ov-plansrc').textContent=src?`Day plan from ${src}. Ask the coach on the Weekly mileage tab for a new one.`:'No coach plan for this week yet, so the cards show the template. The Sunday coach note fills them in.';
   document.getElementById('ov-days').innerHTML=days;
   document.getElementById('ov-notes').innerHTML=curPlan?`<p>${esc(curPlan.notes)}</p>${rx?`<p class="sub"><b>Strength:</b> ${esc(rx.sessions)}. ${esc(rx.vol)}</p>`:''}`:'<p class="sub">Outside the plan window.</p>';
   const fw=well.filter(w=>w.date>=addDays(today,-120));
@@ -648,7 +659,7 @@ document.getElementById('btn-refresh').onclick=()=>{if(getCfg())loadLive();else 
 
 /* ================= SYNC (logs saved as a note in intervals.icu) ================= */
 const SYNC_DATE='2026-11-15', SYNC_NAME='A200 dashboard data', CTX_NAME='A200 coach context';
-let syncId=null, syncTimer=null, syncReady=false, coachCtx='';
+let syncId=null, syncTimer=null, syncReady=false, coachCtx='', notePlans=[];
 function icuFetch(path,opts={}){const c=getCfg();return fetch(`https://intervals.icu/api/v1/athlete/${encodeURIComponent(c.athlete)}${path}`,{...opts,headers:{Authorization:'Basic '+btoa('API_KEY:'+c.key),'Content-Type':'application/json',...(opts.headers||{})}}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.status===204?null:r.json()})}
 function localState(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('a200.')&&k!==CFG_KEY)o[k]=localStorage.getItem(k)}}catch(e){}return o}
 function applyNotes(notes){
@@ -661,8 +672,19 @@ function applyNotes(notes){
   if(remote&&(remoteSaved>localSaved||(localSaved===0&&Object.keys(remote).length))){try{Object.entries(remote).forEach(([k,v])=>localStorage.setItem(k,v))}catch(e){}}
   syncReady=true;
   if(!remote||localSaved>remoteSaved) scheduleSync();
+  notePlans=notes.filter(x=>/^A200 Coach · Week/.test(x.name||'')).map(x=>({name:x.name,at:Date.parse(x.updated||'')||0,days:noteDays(x)})).filter(x=>x.days.length);
   renderCoach(notes.filter(x=>String(x.name||'').startsWith('A200 Coach')).sort((a,b)=>String(b.start_date_local).localeCompare(String(a.start_date_local))||(b.id-a.id)));
 }
+/* Day-by-day plan for the Overview cards: a ```json block in the weekly coach note, or the latest "Suggest mileage layout" answer, whichever is newer. */
+function noteDays(n){const t=n.description||'';const m=t.match(/```json\s*([\s\S]*?)```/);
+  if(m){try{const j=JSON.parse(m[1]);const ds=Array.isArray(j)?j:(j.days||[]);return ds.filter(d=>d&&/^\d{4}-\d\d-\d\d$/.test(d.date))}catch(e){}}
+  return []}
+function weekDayPlan(mon){const out={},keys=new Set([...Array(7)].map((_,i)=>iso(addDays(mon,i))));
+  const srcs=notePlans.map(p=>({...p,label:p.name}));
+  const a=LS.get('answers',{})['mi-coach-out'];
+  if(a&&a.json)srcs.push({at:a.at,label:'your mileage coach answer ('+new Date(a.at).toLocaleDateString(undefined,{month:'short',day:'numeric'})+')',days:(a.json.weeks||[]).flatMap(w=>w.days||[])});
+  srcs.sort((x,y)=>x.at-y.at).forEach(s=>{let used=false;s.days.forEach(d=>{if(keys.has(d.date)){out[d.date]=d;used=true}});if(used)out._src=s.label});
+  return out}
 function scheduleSync(){if(!syncReady||self.claude||!getCfg())return;clearTimeout(syncTimer);syncTimer=setTimeout(pushState,1200)}
 async function pushState(){
   const body={category:'NOTE',start_date_local:SYNC_DATE+'T00:00:00',name:SYNC_NAME,description:JSON.stringify(localState())};
@@ -673,6 +695,7 @@ function setSyncMsg(t){const m=document.getElementById('syncmsg');if(m)m.textCon
 
 /* ================= COACH ================= */
 function mdLite(t){ // tiny, safe markdown: headings, bullets, bold
+  t=String(t||'').replace(/(#+\s*Plan data[^\n]*\n)?```json[\s\S]*?```/g,'').trim();
   const lines=esc(t||'').split(/\r?\n/);let h='',inList=false;
   let tbl=null;
   const flush=()=>{if(tbl){h+='<div class="scroll"><table>'+tbl.map((r,i)=>'<tr>'+r.map(c=>i?'<td>'+c+'</td>':'<th>'+c+'</th>').join('')+'</tr>').join('')+'</table></div>';tbl=null}};
@@ -719,7 +742,7 @@ async function askCoach(q0,outId,btnId,schema,render){
     let txt=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
     const sid=(outId||'ask-out')+'-save';
     let html,o=null;if(schema&&render){o=JSON.parse(txt);html=render(o);txt=planToText(o)}else html=mdLite(txt);
-    const ans=LS.get('answers',{});ans[outId||'ask-out']={q,txt,json:o,model:j.model||'',at:Date.now()};LS.set('answers',ans);
+    const ans=LS.get('answers',{});ans[outId||'ask-out']={q,txt,json:o,model:j.model||'',at:Date.now()};LS.set('answers',ans);try{renderOverview()}catch(e){}
     out.innerHTML=html+`<div class="sub" style="margin-top:6px">Answered by ${esc(j.model||'Claude')} · saved here and synced to your other devices</div><button class="ghost" id="${sid}" style="margin-top:6px">Also add to my intervals.icu calendar</button>`;
     document.getElementById(sid).onclick=async()=>{const b=document.getElementById(sid);try{await icuFetch('/events',{method:'POST',body:JSON.stringify({category:'NOTE',start_date_local:iso(today)+'T00:00:00',name:'A200 Coach · Q&A',description:'Q: '+q+'\n\n'+txt})});b.textContent='Saved';loadLive()}catch(e){b.textContent='Save failed'}};
   }catch(e){out.innerHTML=`<p class="bad">${esc(e.message)}</p>`}
